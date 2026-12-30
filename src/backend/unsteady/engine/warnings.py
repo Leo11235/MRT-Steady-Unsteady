@@ -72,15 +72,16 @@ def warn_initialization_limits(rocket_inputs: dict, warning_dict: dict | None = 
             "fuel_outer_radius": R_f, 
             "rocket_outer_radius": R_r
         }
-    # conversely, check if airframe outer diameter is unrealistically larger than outer fuel diameter
-    if (R_f is not None and R_r is not None and R_r > R_f * 1.2): # airframe OD must be 20% or more larger than fuel OD to trigger this warning
-        excess = R_r / R_f - 1.0
-        warning_dict["init_airframe_much_wider_than_grain"] = {
+    # conversely, check for an airframe far wider than anything it holds
+    R_T = _number(rocket_inputs, "tank_internal_radius")
+    contents = [(r, name) for r, name in ((R_f, "fuel grain's outer"), (R_T, "tank's inner")) if r is not None]
+    R_widest, widest = max(contents) if contents else (None, None)
+    if R_widest is not None and R_r is not None and R_r > 1.5 * R_widest:
+        warning_dict["init_airframe_much_wider_than_contents"] = {
             "severity": "caution",
-            "message": f"Rocket outer diameter ({R_r * 2:.4f} m) is {excess * 100:.0f}% wider than the fuel grain ({R_f * 2:.4f} m).",
-            "fuel_outer_radius": R_f,
+            "message": (f"Rocket outer diameter ({R_r * 2:.4f} m) is {R_r / R_widest:.1f} times the {widest} diameter ({R_widest * 2:.4f} m), the widest part inside it. Drag goes with the diameter squared, so check this input and its unit."),
             "rocket_outer_radius": R_r,
-            "excess_fraction": excess,
+            "widest_internal_radius": R_widest,
         }
     # and check that the rocket height is a few times larger than outer diameter
     L_tank = _number(rocket_inputs, "tank_internal_length")
@@ -97,20 +98,30 @@ def warn_initialization_limits(rocket_inputs: dict, warning_dict: dict | None = 
             }
 
     ##### tank ullage
-    ullage = _number(rocket_inputs, "tank_ullage_fraction")
+    ullage = _ullage_volume_fraction(rocket_inputs)
     if ullage is not None:
         if ullage < 0.10:
             warning_dict["init_low_ullage"] = {
                 "severity": "caution",
-                "message": "Tank ullage fraction is dangerously low (< 10%). Severe risk of hydraulic lock and catastrophic tank failure due to thermal expansion.",
-                "ullage_fraction": ullage
+                "message": f"Tank ullage is dangerously low: {ullage * 100:.1f}% of the tank's volume is vapor (below 10%). Severe risk of hydraulic lock and catastrophic tank failure due to thermal expansion.",
+                "ullage_volume_fraction": ullage
             }
         elif ullage > 0.30:
             warning_dict["init_high_ullage"] = {
                 "severity": "advisory",
-                "message": "Tank ullage fraction is unusually high (> 30%). This reduces volumetric efficiency and total impulse.",
-                "ullage_fraction": ullage
+                "message": f"Tank ullage is unusually high: {ullage * 100:.1f}% of the tank's volume is vapor (above 30%). This reduces volumetric efficiency and total impulse.",
+                "ullage_volume_fraction": ullage
             }
+
+    ##### renamed inputs (v1.6.2)
+    deprecated = rocket_inputs.get("deprecated_inputs")
+    if isinstance(deprecated, dict) and deprecated:
+        renames = ", ".join(f"'{old}' is now '{new}'" for old, new in deprecated.items())
+        warning_dict["init_deprecated_inputs"] = {
+            "severity": "advisory",
+            "message": f"This config uses names from older versions ({renames}). It ran with the same values; rename them to keep it loading in later versions.",
+            "renamed": dict(deprecated),
+        }
     
     ##### regression rate warnings
     """
@@ -196,98 +207,7 @@ def warn_initialization_limits(rocket_inputs: dict, warning_dict: dict | None = 
             }
 
 
-########################################
-# timestep warnings (run every timestep)
-########################################
-
-# checks whether CEA is a good predictor for a given (OF, p_C) input to CEA
-def warn_CEA_outside_tested_range(t: float, warning_dict: dict, state_vector: dict, live: dict, rocket_inputs: dict):
-    warn_key = "CEA_outside_tested_range"
-    
-    OF = live.get("OF", float('nan'))
-    p_C = state_vector.get("p_C", float('nan'))
-    
-    # exit if OF or p_C not computed yet
-    if math.isnan(OF) or math.isnan(p_C):
-        return
-    
-    of_out_of_bounds = (OF < 1.0) or (OF > 12.0)
-    pc_out_of_bounds = (p_C < 1e5) or (p_C > 100e5)
-    
-    # exit if within bounds
-    if not (of_out_of_bounds or pc_out_of_bounds):
-        return
-    
-    # if this warning is already in the dict, update
-    if warning_dict.get(warn_key):
-        # update num occurences, timesteps, (OF, p_C), min, max OF, min, max p_C, etc
-        key = warning_dict[warn_key]
-        key["num_occurences"] += 1
-        key["timesteps"].append(t)
-        key["(OF, p_C)"].append((live["OF"], state_vector["p_C"]))
-        key["min_OF"] = min(key["min_OF"], OF)
-        key["max_OF"] = max(key["max_OF"], OF)
-        key["min_p_C"] = min(key["min_p_C"], p_C)
-        key["max_p_C"] = max(key["max_p_C"], p_C)
-    
-    # else, add the warning to the dict
-    else: 
-        warning_dict[warn_key] = {
-            "severity": "advisory",
-            "message": "One or more NASA-CEA inputs are outside the range the program was designed to handle",
-            "num_occurences": 1,
-            "timesteps": [t],
-            "(OF, p_C)": [(live["OF"], state_vector["p_C"])],
-            "min_OF": OF,
-            "max_OF": OF,
-            "min_p_C": p_C,
-            "max_p_C": p_C
-        }
-    
-# checks whether a given (OF, p_C) CEA input is outside the table bounds in static_data/CEA_table.json
-from src.backend.unsteady.physics.CEA.CEA_interpolator import get_CEA_table_bounds, envelope_excursions
-OF_MIN, OF_MAX, p_C_MIN, p_C_MAX = get_CEA_table_bounds()
-def warn_CEA_outside_table_bounds(t: float, warning_dict: dict, state_vector: dict, live: dict, rocket_inputs: dict):
-    warn_key = "CEA_outside_table_bounds"
-    
-    OF = live.get("OF", float('nan'))
-    p_C = state_vector.get("p_C", float('nan'))
-    
-    # exit if OF or p_C not computed yet
-    if math.isnan(OF) or math.isnan(p_C):
-        return
-    
-    of_out_of_bounds = (OF < OF_MIN) or (OF > OF_MAX)
-    pc_out_of_bounds = (p_C < p_C_MIN) or (p_C > p_C_MAX)
-    
-    # exit if within bounds
-    if not (of_out_of_bounds or pc_out_of_bounds):
-        return
-    
-    # if this warning is already in the dict, update
-    if warning_dict.get(warn_key):
-        # update num occurences, timesteps, (OF, p_C), min, max OF, min, max p_C, etc
-        key = warning_dict[warn_key]
-        key["num_occurences"] += 1
-        key["timesteps"].append(t)
-        key["min_OF"] = min(key["min_OF"], OF)
-        key["max_OF"] = max(key["max_OF"], OF)
-        key["min_p_C"] = min(key["min_p_C"], p_C)
-        key["max_p_C"] = max(key["max_p_C"], p_C)
-    
-    # else, add the warning to the dict
-    else: 
-        warning_dict[warn_key] = {
-            "severity": "debug",
-            "message": "One or more NASA-CEA inputs are outside the precomputed table's range",
-            "num_occurences": 1,
-            "timesteps": [t],
-            "min_OF": OF,
-            "max_OF": OF,
-            "min_p_C": p_C,
-            "max_p_C": p_C
-        }
-
+from src.backend.unsteady.physics.CEA.CEA_interpolator import envelope_excursions
 from src.backend.unsteady.physics.N2O_properties.N2O_properties import N2O_excursions
 # N2O warnings implemented after and differently from CEA warnings. N2O_properties.py directly stores all the instances where we go outside table bounds, and a summary of all these instances is created once (see end of sim warnings section below)
 
@@ -296,7 +216,7 @@ from src.backend.unsteady.physics.N2O_properties.N2O_properties import N2O_excur
 # transition-triggered warning (run only once per phase transition rather than every timestep)
 ##############################################################################################
 
-# phase 3 ended by the thrust floor rather than finishing on its own
+# the burn ended by the thrust floor rather than finishing on its own.
 # vapor blowdown decays asymptotically, so there is always some thrust left. better to cut it off early and save 5s of compute time (during tests, this missed out on ~0.0003% of total impulse)
 def warn_engine_cutoff_thrust_floor(t: float, warning_dict: dict, state_vector: dict, live: dict, rocket_inputs: dict):
     F = live.get("F_thrust", 0.0)
@@ -311,9 +231,78 @@ def warn_engine_cutoff_thrust_floor(t: float, warning_dict: dict, state_vector: 
     }
 
 
+# grain burned through while the tank was still feeding the chamber
+def warn_fuel_burnout(t: float, warning_dict: dict, state_vector: dict, live: dict, rocket_inputs: dict):
+    if live.get("chi", 1.0) <= 0.5:
+        return
+    m_left = live["m_T"]
+    share_left = m_left / rocket_inputs["tank_oxidizer_mass"]
+    warning_dict["fuel_burnout"] = {
+        "severity": "caution",
+        "message": (f"The fuel grain burned through at t = {t:.2f} s with {m_left:.2f} kg of oxidizer ({share_left:.0%} of the load) still in the tank. A real grain burns through unevenly, exposing the casing before this. Add web thickness or shorten the burn; results after burnout assume the casing survives."),
+        "t_burnout": t,
+        "tank_oxidizer_remaining": m_left,
+    }
+
+
+# apogee came while the engine still fired
+def warn_apogee_during_burn(t: float, warning_dict: dict, state_vector: dict, live: dict, rocket_inputs: dict):
+    F = live.get("F_thrust", 0.0)
+    if F <= 0.0: # the coast's apogee
+        return
+    share = F / (live["m_R"] * 9.80665)
+    m_left = live.get("m_T", 0.0)
+    warning_dict["apogee_during_burn"] = {
+        "severity": "caution",
+        "message": (f"Apogee came at t = {t:.2f} s with the engine still firing ({F:.0f} N, {share:.0%} of the weight, {m_left:.2f} kg of oxidizer left). The run ends the burn at apogee and opens the parachute, so the impulse and propellant use stop there. The burn outlasts the climb: more thrust for the mass, or a shorter burn, fixes it."),
+        "t_apogee": t,
+        "F_thrust_at_apogee": F,
+        "tank_oxidizer_remaining": m_left,
+    }
+
+
+# apogee below the main's deployment altitude, where transitions.py opens the main at apogee
+def warn_main_at_apogee(t: float, warning_dict: dict, state_vector: dict, live: dict, rocket_inputs: dict):
+    site = rocket_inputs.get("launch_site_altitude_asl", 0.0)
+    main = rocket_inputs.get("main_parachute_deployment_altitude_agl", 450.0)
+    apogee = state_vector["sy_R"] - site
+    if apogee > main:
+        return
+    warning_dict["main_at_apogee"] = {
+        "severity": "caution",
+        "message": f"Apogee came at {apogee:.0f} m above the site, at or below the main's deployment altitude ({main:.0f} m), so the main opened at apogee and the drogue phase was skipped.",
+        "apogee_agl": apogee,
+        "main_parachute_deployment_altitude_agl": main,
+    }
+
+
 #########################################
 # end of sim warnings
 #########################################
+
+# judged once, by the share of the impulse delivered outside the range the program was tested over
+TESTED_OF = (1.0, 12.0)
+TESTED_P_C_MAX = 100e5 # [Pa]
+TESTED_IMPULSE_SHARE = 0.01
+def warn_CEA_outside_tested_range(warning_dict: dict, time_series: dict, derived_series: dict):
+    t = time_series["time"]
+    F = [f or 0.0 for f in derived_series.get("F_thrust", [])]
+    OF = derived_series.get("OF", [])
+    p_C = time_series["p_C"]
+    combusting = [phase in ("phase_1", "phase_2", "phase_3", "phase_4") for phase in time_series["phase"]]
+    outside = [c and (o < TESTED_OF[0] or o > TESTED_OF[1] or p > TESTED_P_C_MAX) for c, o, p in zip(combusting, OF, p_C)]
+    impulse = sum((F[i] + F[i+1]) / 2 * (t[i+1] - t[i]) for i in range(len(t) - 1))
+    impulse_outside = sum((F[i] * outside[i] + F[i+1] * outside[i+1]) / 2 * (t[i+1] - t[i]) for i in range(len(t) - 1))
+    if impulse <= 0.0 or impulse_outside < TESTED_IMPULSE_SHARE * impulse:
+        return
+    OF_out = [o for o, out in zip(OF, outside) if out]
+    p_out = [p for p, out in zip(p_C, outside) if out]
+    warning_dict["CEA_outside_tested_range"] = {
+        "severity": "advisory",
+        "message": (f"{impulse_outside / impulse:.0%} of the impulse came from outside the range the program was tested over (O/F {TESTED_OF[0]:g} to {TESTED_OF[1]:g}, chamber pressure up to {TESTED_P_C_MAX / 1e5:.0f} bar), with O/F from {min(OF_out):.2f} to {max(OF_out):.2f} and chamber pressure up to {max(p_out) / 1e5:.0f} bar. CEA's equilibrium chemistry is less certain there."),
+        "impulse_share": impulse_outside / impulse,
+        "min_OF": min(OF_out), "max_OF": max(OF_out), "max_p_C": max(p_out),
+    }
 
 # CEA lookups that were held at the edge of the precomputed table
 def warn_CEA_envelope_excursions(warning_dict: dict):
@@ -356,7 +345,7 @@ def warn_terminal_state(warning_dict: dict, terminal_info: dict, t: float):
     }
 
 # checks whether peak TtW is above ~5 and whether the rocket climbed at least ~10m
-def warn_launch_capability(warning_dict: dict, metrics: dict, min_TtW: float, min_gain_m: float, report_launch_failure: bool = True):
+def warn_launch_capability(warning_dict: dict, metrics: dict, min_TtW: float, min_gain_m: float, report_launch_failure: bool = True, min_rail_speed: float = 30.0):
     TtW = metrics.get("peak_thrust_to_weight")
     if TtW is not None and metrics.get("reached_operating_point", True) and TtW < min_TtW:
         warning_dict["low_peak_thrust_to_weight"] = {
@@ -376,28 +365,27 @@ def warn_launch_capability(warning_dict: dict, metrics: dict, min_TtW: float, mi
             "minimum": min_gain_m,
         }
 
+    # v1.6.6: the fins need airspeed to stabilize the rocket once the rail stops guiding it
+    v_rail = metrics.get("rail_departure_speed")
+    if v_rail is not None and v_rail < min_rail_speed:
+        warning_dict["low_rail_departure_speed"] = {
+            "severity": "caution",
+            "message": f"The rocket leaves the rail at {v_rail:.1f} m/s, under the {min_rail_speed:.0f} m/s that the Spaceport America Cup requires. Below that the fins may not have enough airspeed to keep it stable, and wind turns it more. A longer rail, a lighter rocket or more thrust at liftoff raises the speed.",
+            "rail_departure_speed": v_rail,
+            "minimum": min_rail_speed,
+        }
+
 
 ###############################################################################################
 # WARNING REGISTRIES
 # these keep track of all the warnings between each timestep/phase. if a new warning function is added in the file above, it must also be added in a registry in order for phase_runner to interact with it. 
 
 
-# tested every timestep
-WARNINGS_REGISTRY = {
-    "phase_1": [warn_CEA_outside_tested_range, warn_CEA_outside_table_bounds],
-    "phase_2": [warn_CEA_outside_tested_range, warn_CEA_outside_table_bounds],
-    "phase_3": [warn_CEA_outside_tested_range, warn_CEA_outside_table_bounds],
-    "phase_4a": [],
-    "phase_4c": [],
-    "phase_5": [],
-    "phase_6": [],
-    "phase_7": []
-}
-
-
 # which transition events owe the user a warning when they fire, keyed by th event function's __name__
 TRANSITION_WARNINGS_REGISTRY = {
     "event_thrust_below_floor": [warn_engine_cutoff_thrust_floor],
+    "event_fuel_burnout": [warn_fuel_burnout],
+    "event_apogee_reached": [warn_apogee_during_burn, warn_main_at_apogee],
 }
 # run whatever warnings a just-fired transition event owes the user
 # phase runner calls this on every transition without checking anything, so which events are worth warning about stays a question this file answers and the runner never grows a chain of name comparisons
@@ -427,6 +415,19 @@ def finalize_warnings(warning_dict: dict):
 ##############################################
 # HELPERS
 
+
+# v1.6.2: share of the tank's volume that is vapor, from whichever ullage input is present (None if only the tank length
+# was given, which preflight checks separately)
+def _ullage_volume_fraction(rocket_inputs: dict):
+    f = _number(rocket_inputs, "tank_ullage_volume_fraction")
+    if f is not None:
+        return f
+    U = _number(rocket_inputs, "tank_ullage_factor")
+    if U is None:
+        U = _number(rocket_inputs, "tank_ullage_fraction") # pre-v1.6.2 name for the factor
+    if U is not None and U > -1.0:
+        return U / (1.0 + U)
+    return None
 
 # returns the value at 'key', only if it is a usable number, otherwise none
 # exists because 'key in rocket_inputs' means two different things depending on who called warn_initialization_limits. 

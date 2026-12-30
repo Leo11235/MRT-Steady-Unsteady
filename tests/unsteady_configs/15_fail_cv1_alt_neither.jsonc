@@ -3,7 +3,7 @@
         "metadata": {
             "simulation_type": "unsteady_test",
             "simulation_name": "Fail CV1 alt neither",
-            "simulation_description": "Neither-filled alternate-field enforcement. Forked from 00_baseline: BOTH tank_ullage_fraction AND tank_internal_length are null. The tank state vector is underdetermined either way. Validator must reject before variable_initialization is called. Expected: validation_error.",
+            "simulation_description": "Neither-filled alternate-field enforcement. Forked from 00_baseline: BOTH tank_ullage_factor AND tank_internal_length are null. The tank state vector is underdetermined either way. Validator must reject before variable_initialization is called. Expected: validation_error.",
             "expected_output": "validation_error",
             "warnings": true,
             "save_to_pdf": false,
@@ -15,7 +15,7 @@
                 "tank_internal_diameter": [0.2, "m"],
                 "tank_temperature": [298.15, "K"],
                 "tank_oxidizer_mass": [15.5, "kg"],
-                "tank_ullage_fraction": [null, "."],
+                "tank_ullage_factor": [null, "."],
                 "tank_internal_length": [null, "m"]
             },
             "CV2_valve": {

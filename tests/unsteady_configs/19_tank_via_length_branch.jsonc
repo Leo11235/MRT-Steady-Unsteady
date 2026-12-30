@@ -3,14 +3,14 @@
         "metadata": {
             "simulation_type": "unsteady_test",
             "simulation_name": "Tank via length branch",
-            "simulation_description": "Length branch of the tank alternate. Forked from 00_baseline: tank_ullage_fraction cleared and tank_internal_length set to 0.5 m (matching the baseline geometry). Exercises initialize_state_vector_using_tank_length rather than the ullage branch. Same physical tank, different init math. Expected: success with results very close to baseline.",
+            "simulation_description": "Length branch of the tank alternate. Forked from 00_baseline: tank_ullage_factor cleared and tank_internal_length set to 0.5 m (matching the baseline geometry). Exercises initialize_state_vector_using_tank_length rather than the ullage branch. Same physical tank, different init math. Expected: success with results very close to baseline.",
             "expected_output": "success",
             "warnings": true,
             "save_to_pdf": false,
             "save_to_png": false,
             "checks": {
                 "files_exist": ["sim_data.json"],
-                "reaches_phases": ["phase_1", "phase_2", "phase_3"],
+                "reaches_phases": ["phase_1", "phase_2", "phase_3", "phase_4"],
                 "value_between": {
                     "performance.overall.apogee_agl": [3000, 12000],
                     "performance.overall.peak_thrust": [2000, 15000]
@@ -24,7 +24,7 @@
                 "tank_internal_diameter": [0.2, "m"],
                 "tank_temperature": [298.15, "K"],
                 "tank_oxidizer_mass": [15.5, "kg"],
-                "tank_ullage_fraction": [null, "."],
+                "tank_ullage_factor": [null, "."],
                 "tank_internal_length": [0.75, "m"]
             },
             "CV2_valve": {

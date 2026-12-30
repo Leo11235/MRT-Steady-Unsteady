@@ -1,0 +1,90 @@
+// 129_drag_curve_import
+// Group: trajectory, atmosphere and static fire (v1.6.6)
+// Forked from 00_baseline.jsonc. Only the fields named in the description differ.
+{
+    "config": {
+        "metadata": {
+            "simulation_type": "unsteady_test", // can be "steady", "unsteady", "steady_test", "unsteady_test"
+            "simulation_name": "Imported drag curve", // str, optional
+            "simulation_description": "104 flown on the curve the importer makes from tests/drag_curve_files/openrocket_export_synthetic.csv, a synthetic file laid out like an OpenRocket simulation export (column names in a comment line, flight events, a Thrust column, the descent under the drogue after apogee). The check re-imports it and compares with this inline curve, so a change in the importer shows, and imports the other sample files: a drag lookup table at three angles of attack, a headerless two-column table and a semicolon file with decimal commas. Expected: success.", // a brief description of the simulation, eg what is being tried for the rocket if it is a regular config or what is being tested+expected output if it is a test config
+            "expected_output": "success", // test configs only; see EXPECTED_OUTPUTS in backend_tests_helpers.py
+            "warnings": true, // true or false; whether to include warnings in the final report
+            "save_to_pdf": false, // whether to save all output plots to a pdf file
+            "save_to_png": false, // whether to save all output plots as a png
+            "checks": {
+                "files_exist": ["sim_data.json"],
+                "value_equals": {"static.rocket_inputs.rocket_drag_curve.name": "openrocket_export_synthetic"},
+                "value_between": {
+                    "performance.overall.max_mach_number": [0.8, 1.5]
+                },
+                "custom_check": "check_drag_import"
+            }
+        },
+        "rocket_inputs": {
+            "CV1_tank": {
+                "model": "saturated_equilibrium",
+                "tank_internal_diameter": [0.2, "m"],
+                "tank_temperature": [298.15, "K"],
+                "tank_oxidizer_mass": [15.5, "kg"],
+                    // tank: one of the following:
+                "tank_ullage_factor": [0.1, "."], // vapor volume / liquid volume
+                    // or:
+                "tank_ullage_volume_fraction": [null, "."], // vapor volume / tank volume
+                    // or:
+                "tank_internal_length": [null, "m"]
+            },
+            "CV2_valve": {
+                "model": "sigmoid",
+                "valve_time_constant": [0.1, "s"], // how quickly the valve opens; only used for "linear" model
+                "sigmoid_half_time": [0.05, "s"], // time at which the valve is 50% open
+                "sigmoid_steepness": [10.0, "."] // how steep the opening curve is around the 50% open mark
+            },
+            "CV3_injector": {
+                "model": "SPI",
+                "injector_discharge_coefficient": [0.8, "."],
+                "injector_number_of_holes": [36, "."],
+                "injector_hole_diameter": [0.001514, "m"],
+                "feed_pressure_loss": [300000.0, "Pa"]
+            },
+            "CV4_chamber": {
+                "model": "0D_quasi_steady",
+                "chamber_fuel_length": [0.45, "m"],
+                "chamber_fuel_density": [900.0, "kg/m^3"],
+                "chamber_fuel_external_diameter": [0.2, "m"],
+                "chamber_regression_rate_scaling_constant": [0.132, "(mm/s)/(kg/m^2/s)^n"],
+                "chamber_regression_rate_exponent": [0.555, "."],
+                "chamber_cstar_efficiency": [1.0, "."],
+                "pre_chamber_diameter": [0.2, "m"],
+                "pre_chamber_length": [0.0318310, "m"],
+                "post_chamber_diameter": [0.2, "m"],
+                "post_chamber_length": [0.0477465, "m"], 
+                    // chamber: one of the following:
+                "chamber_fuel_mass": [6.0, "kg"],
+                    // or:
+                "chamber_fuel_internal_diameter": [null, "m"]
+            },
+            "CV5_nozzle": {
+                "model": "1D_frozen",
+                "nozzle_throat_diameter": [0.032, "m"],
+                "nozzle_exit_diameter": [0.09, "m"]
+            },
+            "CV6_trajectory": {
+                "model": "2dof",
+                "rocket_dry_mass": [45.0, "kg"],
+                "rocket_drag_coefficient": [null, "."],
+                "rocket_outer_diameter": [0.20186, "m"],
+                "rocket_launch_angle": [6.0, "deg"],
+                "drogue_parachute_drag_coefficient": [1.2, "."],
+                "drogue_parachute_diameter": [0.59711, "m"],
+                "main_parachute_deployment_altitude_agl": [450.0, "m"],
+                "main_parachute_drag_coefficient": [1.5, "."],
+                "main_parachute_diameter": [3.4999, "m"], 
+                "launch_site_altitude_asl": [300.0, "m"],
+                "rocket_drag_curve": {"name": "openrocket_export_synthetic", "points": [[0.0044, 0.55, 0.49], [0.0195, 0.55, 0.49], [0.0398, 0.55, 0.49], [0.0601, 0.55, 0.49], [0.0796, 0.55, 0.49], [0.0995, 0.55, 0.49], [0.1198, 0.55, 0.49], [0.1404, 0.55, 0.49], [0.1604, 0.55, 0.49], [0.1795, 0.55, 0.49], [0.1993, 0.55, 0.49], [0.2197, 0.55, 0.49], [0.24, 0.55, 0.49], [0.2595, 0.55006, 0.4901], [0.2789, 0.5501, 0.4901], [0.3, 0.5501, 0.4901], [0.321, 0.5502, 0.49019], [0.3398, 0.55026, 0.49021], [0.3594, 0.55036, 0.49034], [0.3795, 0.55049, 0.49047], [0.3997, 0.55067, 0.49071], [0.4205, 0.55092, 0.4909], [0.4409, 0.55122, 0.49118], [0.4594, 0.55155, 0.49156], [0.4798, 0.55204, 0.49204], [0.5014, 0.55263, 0.49266], [0.5203, 0.55328, 0.49325], [0.5399, 0.55411, 0.49405], [0.5604, 0.55512, 0.49511], [0.5794, 0.55628, 0.49629], [0.5994, 0.55767, 0.49772], [0.6198, 0.55937, 0.4994], [0.6388, 0.56122, 0.50123], [0.6604, 0.56375, 0.50374], [0.6804, 0.56637, 0.5064], [0.6989, 0.56922, 0.50928], [0.7199, 0.57298, 0.51298], [0.7411, 0.57738, 0.51736], [0.7606, 0.582, 0.52191], [0.7777, 0.58655, 0.52655], [0.798, 0.59266, 0.53266], [0.8179, 0.59946, 0.53944], [0.8385, 0.60749, 0.54748], [0.8604, 0.61703, 0.55708], [0.881, 0.62727, 0.5672], [0.8992, 0.63725, 0.57724], [0.9193, 0.64963, 0.58965], [0.9393, 0.6634, 0.60339], [0.9589, 0.67846, 0.61844], [0.9806, 0.69687, 0.63684], [0.9992, 0.71436, 0.65433], [1.0199, 0.7333, 0.67338], [1.0418, 0.74813, 0.6883], [1.0603, 0.75679, 0.69679], [1.0805, 0.76282, 0.70288], [1.1006, 0.76655, 0.70657], [1.12, 0.76851, 0.70854], [1.14, 0.7695, 0.70951], [1.1611, 0.76991, 0.70991], [1.1807, 0.77, 0.71], [1.2008, 0.77, 0.71], [1.221, 0.77, 0.71], [1.2357, 0.76993, 0.70994]]}
+            }
+        }
+    },
+    "simulation_settings_override": { // optional, any inputs here will override default inputs
+
+    }
+}

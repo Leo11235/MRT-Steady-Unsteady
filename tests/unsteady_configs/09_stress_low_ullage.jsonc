@@ -3,14 +3,14 @@
         "metadata": {
             "simulation_type": "unsteady_test",
             "simulation_name": "Stress low ullage",
-            "simulation_description": "Nearly-full tank. Forked from 00_baseline: tank_ullage_fraction reduced from 0.1 to 0.05 (5% vapor space). Preflight raises an init_low_ullage advisory but the sim should proceed and complete. Exercises the tank saturated-equilibrium solve with very little vapor to expand into as liquid drains. Realistic on-pad condition for a warm ambient day. Expected: success.",
+            "simulation_description": "Nearly-full tank. Forked from 00_baseline: tank_ullage_factor reduced from 0.1 to 0.05 (5% vapor space). Preflight raises an init_low_ullage advisory but the sim should proceed and complete. Exercises the tank saturated-equilibrium solve with very little vapor to expand into as liquid drains. Realistic on-pad condition for a warm ambient day. Expected: success.",
             "expected_output": "success",
             "warnings": true,
             "save_to_pdf": false,
             "save_to_png": false,
             "checks": {
                 "files_exist": ["sim_data.json"],
-                "reaches_phases": ["phase_1", "phase_2", "phase_3"],
+                "reaches_phases": ["phase_1", "phase_2", "phase_3", "phase_4"],
                 "value_between": {
                     "performance.overall.peak_chamber_pressure": [1000000, 10000000],
                     "performance.overall.burntime": [3, 40]
@@ -24,7 +24,7 @@
                 "tank_internal_diameter": [0.2, "m"],
                 "tank_temperature": [298.15, "K"],
                 "tank_oxidizer_mass": [15.5, "kg"],
-                "tank_ullage_fraction": [0.05, "."],
+                "tank_ullage_factor": [0.05, "."],
                 "tank_internal_length": [null, "m"]
             },
             "CV2_valve": {

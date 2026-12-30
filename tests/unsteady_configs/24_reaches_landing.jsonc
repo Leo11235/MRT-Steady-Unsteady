@@ -3,16 +3,16 @@
         "metadata": {
             "simulation_type": "unsteady_test",
             "simulation_name": "Reaches landing",
-            "simulation_description": "Full nominal descent through drogue and main to touchdown. Forked from 00_baseline with no rocket_inputs changes; this test explicitly asserts that all descent phases are visited (phase_5 coast, phase_6 drogue, phase_7 main). The baseline asserts the same, so this is redundant on the physics but guards specifically that the phase_max_times config actually gives phase_7 enough time to hit landing rather than aging out. If phase_max_times.phase_7 gets shortened accidentally in future edits, this test catches it. Expected: success reaching phase_7.",
+            "simulation_description": "Full nominal descent through drogue and main to touchdown. Forked from 00_baseline with no rocket_inputs changes; this test explicitly asserts that all descent phases are visited (phase_6 coast, phase_7 drogue, phase_8 main). The baseline asserts the same, so this is redundant on the physics but guards specifically that the phase_max_times config actually gives phase_8 enough time to hit landing rather than aging out. If phase_max_times.phase_8 gets shortened accidentally in future edits, this test catches it. Expected: success reaching phase_8.",
             "expected_output": "success",
             "warnings": true,
             "save_to_pdf": false,
             "save_to_png": false,
             "checks": {
                 "files_exist": ["sim_data.json"],
-                "reaches_phases": ["phase_1", "phase_2", "phase_3", "phase_5", "phase_6", "phase_7"],
+                "reaches_phases": ["phase_1", "phase_2", "phase_3", "phase_4", "phase_6", "phase_7", "phase_8"],
                 "value_between": {
-                    "performance.by_phase.phase_7.duration": [10, 600]
+                    "performance.by_phase.phase_8.duration": [10, 600]
                 },
                 "no_nans_in": ["time", "sy_R", "vy_R"]
             }
@@ -23,7 +23,7 @@
                 "tank_internal_diameter": [0.2, "m"],
                 "tank_temperature": [298.15, "K"],
                 "tank_oxidizer_mass": [15.5, "kg"],
-                "tank_ullage_fraction": [0.1, "."],
+                "tank_ullage_factor": [0.1, "."],
                 "tank_internal_length": [null, "m"]
             },
             "CV2_valve": {

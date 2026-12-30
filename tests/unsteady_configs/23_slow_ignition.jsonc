@@ -10,7 +10,7 @@
             "save_to_png": false,
             "checks": {
                 "files_exist": ["sim_data.json"],
-                "reaches_phases": ["phase_1", "phase_2", "phase_3"],
+                "reaches_phases": ["phase_1", "phase_2", "phase_3", "phase_4"],
                 "value_between": {
                     "performance.by_phase.phase_1.duration": [0.1, 5.0],
                     "performance.overall.apogee_agl": [2000, 12000]
@@ -24,7 +24,7 @@
                 "tank_internal_diameter": [0.2, "m"],
                 "tank_temperature": [298.15, "K"],
                 "tank_oxidizer_mass": [15.5, "kg"],
-                "tank_ullage_fraction": [0.1, "."],
+                "tank_ullage_factor": [0.1, "."],
                 "tank_internal_length": [null, "m"]
             },
             "CV2_valve": {

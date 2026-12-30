@@ -19,44 +19,45 @@ def nozzle_joel_unsteady(t: float, state_vector: dict, rocket_inputs: dict, live
     
     A_t = np.pi * r_t**2
     A_e = np.pi * r_e**2
-    A_ratio = A_e / A_t
     
     m_o = state_vector["m_o"]
     m_f = state_vector["m_f"]
 
-    # if the chamber has no gas yet, use realistic fallback parameters 
-    if m_f < 1e-4 or m_o < 1e-4:
-        OF = 7.0 
-        T_c = rocket_inputs["tank_temperature"] 
-        W_c = 0.029 
-        gamma = 1.4 
-        cstar = 1000.0
-        dT_dOF, dT_dp, dW_dOF, dW_dp = 0.0, 0.0, 0.0, 0.0
-    else:
-        OF = m_o / m_f
-        T_c, W_c, gamma, cstar, dT_dOF, dT_dp, dW_dOF, dW_dp = CEA_interpolation_lookup(OF, p_C)
-        
-        # cstar (c*) is theoretical, in m/s. CEA returns this theoretical value, while only a fraction eta of it is really achieved in the chamber
-        eta_cstar = rocket_inputs["chamber_cstar_efficiency"] # only unpack eta if we really need it
-        
-        # c* scales with sqrt(T_c)
-        T_c *= eta_cstar**2
-        # the CEA derivatives arrive as separate numbers and do not follow T_c on their own; scaling them keeps dT/T, which CV4's pressure ODE uses, unchanged
-        dT_dOF *= eta_cstar**2
-        dT_dp *= eta_cstar**2
-        
-        # scale cstar to the real value
-        # kept as cstar even though it's a new variable to make return statements simpler
-        cstar *= eta_cstar
+    # the chamber now starts with a hot charge (variable_initialization.py)
+    OF = max(m_o, 0.0) / m_f if m_f > 1e-12 else rocket_inputs.get("initial_chamber_OF", 7.0)
+    cea = CEA_interpolation_lookup(OF, p_C)
+    T_c, W_c, cstar = cea.T_c, cea.W_c, cea.cstar
+    dT_dOF, dT_dp, dW_dOF, dW_dp = cea.dT_dOF, cea.dT_dp, cea.dW_dOF, cea.dW_dp
+    
+    # cstar (c*) is theoretical, in m/s. CEA returns this theoretical value, while only a fraction eta of it is really achieved in the chamber
+    eta_cstar = rocket_inputs["chamber_cstar_efficiency"] # only unpack eta if we really need it
+    # c* scales with sqrt(T_c)
+    T_c *= eta_cstar**2
+    # the CEA derivatives arrive as separate numbers and do not follow T_c on their own; scaling them keeps dT/T, which CV4's pressure ODE uses, unchanged
+    dT_dOF *= eta_cstar**2
+    dT_dp *= eta_cstar**2
+    # scale cstar to the real value
+    # kept as cstar even though it's a new variable as of v1.7 to make return statements simpler
+    cstar *= eta_cstar
 
+    # the flow through the nozzle is frozen (assumption 2), so it expands with the frozen gamma_f; the equilibrium gamma is kept in the outputs for comparison
+    flow = _nozzle_flow(p_C, p_amb, T_c, W_c, cea.gamma_f, A_t, A_e, R_u, rocket_inputs)
+
+    return {**flow,
+            "OF": OF, "T_c": T_c, "W_c": W_c, "gamma": cea.gamma, "gamma_f": cea.gamma_f, "cstar": cstar,
+            "dT_dOF": dT_dOF, "dW_dOF": dW_dOF, "dT_dp": dT_dp, "dW_dp": dW_dp}
+
+
+def _nozzle_flow(p_C, p_amb, T_c, W_c, gamma, A_t, A_e, R_u, rocket_inputs):
+    """
+    as of v1.7:
+        Joel's quasi-1D nozzle (all regimes) for given stagnation properties. Shared by the burning phases and the residual blowdown, which in v1.6 used a separate, simpler model (nozzle_residual_blowdown) whose thrust jumped at the switch.
+        thrust F = eta_F (lambda m_dot v_e + (p_e - p_amb) A_e), with the conical divergence factor lambda and the nozzle efficiency eta_F from compute_rocket_variables (both 1 reproduces Joel's ideal nozzle).
+    """
+    A_ratio = A_e / A_t
     # nothing leaves the nozzle unless the chamber is above ambient 
     if p_C <= p_amb:
-        return {
-            "m_dot_n": 0.0, "F_thrust": 0.0, 
-            "p_e": p_amb, "M_e": 0.0, "v_e": 0.0, "flow_regime": "sub_ambient",
-            "OF": OF, "T_c": T_c, "W_c": W_c, "gamma": gamma, "cstar": cstar,
-            "dT_dOF": dT_dOF, "dW_dOF": dW_dOF, "dT_dp": dT_dp, "dW_dp": dW_dp
-        }
+        return {"m_dot_n": 0.0, "F_thrust": 0.0, "p_e": p_amb, "M_e": 0.0, "v_e": 0.0, "flow_regime": "sub_ambient"}
 
     # critical Mach and Pressure Calculations (ANALYTICAL BYPASS)
     G = (gamma + 1.0) / (2.0 * (gamma - 1.0))
@@ -133,83 +134,24 @@ def nozzle_joel_unsteady(t: float, state_vector: dict, rocket_inputs: dict, live
             M_e = _shocked_exit_mach(m_dot_n, p_amb, A_e, T_c, W_c, gamma, R_u)
         T_e = T_c / (1.0 + ((gamma - 1.0) / 2.0) * M_e**2)
         v_e = M_e * np.sqrt((gamma * R_u * T_e) / W_c)
-        F_thrust = (m_dot_n * v_e) + ((p_e - p_amb) * A_e)
+        F_thrust = rocket_inputs["nozzle_efficiency"] * (rocket_inputs["nozzle_divergence_factor"] * m_dot_n * v_e + (p_e - p_amb) * A_e)
     else:
         m_dot_n, v_e, F_thrust = 0.0, 0.0, 0.0
 
-    return {
-        "m_dot_n": m_dot_n, "F_thrust": max(F_thrust, 0.0), 
-        "p_e": p_e, "v_e": v_e, "M_e": M_e, "flow_regime": flow_regime,
-        "OF": OF, "T_c": T_c, "W_c": W_c, "gamma": gamma, "cstar": cstar,
-        "dT_dOF": dT_dOF, "dW_dOF": dW_dOF, "dT_dp": dT_dp, "dW_dp": dW_dp
-    }
+    return {"m_dot_n": m_dot_n, "F_thrust": max(F_thrust, 0.0), 
+            "p_e": p_e, "v_e": v_e, "M_e": M_e, "flow_regime": flow_regime}
 
 
 def nozzle_residual_blowdown(t: float, state_vector: dict, rocket_inputs: dict, live: dict, constants: dict) -> dict:
     """
-    PHASE 4a & 4c: Non-Reacting Nozzle Discharge
-    Uses frozen thermodynamic properties to calculate mass flow.
-    Includes sub-ambient diode clamping and subsonic unchoking logic.
+    PHASE 5 (purge): Non-Reacting Nozzle Discharge
+    v1.6.1: same quasi-1D model as the burning phases, with the frozen W_c and gamma_f and the relaxing T_c
+    that the RHS passes in live.
     """
-    p_C = state_vector["p_C"]
-    p_amb = live.get("p_amb", 101325.0)
-    
-    # if chamber pressure drops below ambient, force mass flow to 0 to prevent solver chatter
-    if p_C <= p_amb:
-        return {
-            "m_dot_n": 0.0,
-            "F_thrust": 0.0,
-            "p_e": p_amb,
-            "v_e": 0.0,
-            "M_e": 0.0,
-            "flow_regime": "sub_ambient_cutoff"
-        }
-        
-    # unpack frozen thermodynamics passed from RHS
-    gamma = live.get("gamma", 1.15)
-    W_c = live.get("W_c", 0.025)
-    T_C = live.get("T_c", 3000.0)
-    R_u = constants.get("universal_gas_constant", 8.314462618)
-    R_spec = R_u / W_c
-    
-    # geometry
     r_t = rocket_inputs["nozzle_throat_radius"]
-    A_t = math.pi * (r_t**2)
-    
-    # choking threshold
-    p_crit = p_amb * ((gamma + 1) / 2.0)**(gamma / (gamma - 1))
-    
-    if p_C > p_crit:
-        # REGIME A: Choked Flow
-        Gamma = math.sqrt(gamma * (2.0 / (gamma + 1))**((gamma + 1) / (gamma - 1)))
-        m_dot_n = (p_C * A_t * Gamma) / math.sqrt(R_spec * T_C)
-        
-        # Isentropic exit velocity (assuming shock separation effectively clamps pe to p_amb)
-        v_e_ideal = math.sqrt(((2 * gamma) / (gamma - 1)) * R_spec * T_C * (1 - (p_amb / p_C)**((gamma - 1) / gamma)))
-        F_thrust = m_dot_n * v_e_ideal
-        p_e = p_amb
-        flow_regime = "choked_residual"
-        
-    else:
-        # REGIME B: Unchoked Subsonic Flow
-        rho_C = p_C / (R_spec * T_C)
-        
-        # subsonic orifice mass flow equation
-        m_dot_n = A_t * math.sqrt(2 * rho_C * (p_C - p_amb))
-        
-        # simplified momentum thrust for low delta-P
-        v_e = math.sqrt(2 * (p_C - p_amb) / rho_C)
-        F_thrust = m_dot_n * v_e
-        p_e = p_amb
-        flow_regime = "unchoked_subsonic"
-        
-    return {
-        "m_dot_n": m_dot_n,
-        "F_thrust": F_thrust,
-        "p_e": p_e,
-        "v_e": F_thrust / max(m_dot_n, 1e-9),
-        "flow_regime": flow_regime
-    }
+    r_e = rocket_inputs["nozzle_exit_radius"]
+    return _nozzle_flow(state_vector["p_C"], live["p_amb"], live["T_c"], live["W_c"], live["gamma_f"],
+                        math.pi * r_t**2, math.pi * r_e**2, constants["universal_gas_constant"], rocket_inputs)
 
 
 # helpers

@@ -16,12 +16,47 @@ from src.ui.app.version import VERSION
 
 PATCHNOTES: list[dict] = [
     {
+        "version": "1.7",
+        "date":    "2026-12-29",
+        "notes": [
+            "Added an overall physics model setting on the Sim settings tab. Current options are two-phase equilibrium (the default), polytropic incompressible (reproduces Joel Jean-Philyppe's 2023 model), and custom (lets each CV pick its own model).",
+
+            "N2O properties now come from the Lemmon-Span equation of state, which is more accurate than the old correlations. The polytropic incompressible model retains N2O properties from Joel's paper.",
+
+            "The tank now follows the N2O from liquid, through a blend of liquid and two-phase mixture, to vapour alone, until it is empty. Previously there was no blend phase.",
+
+            "New valve model: smoothstep, which opens along a smooth S-curve over the time constant. The valve menu now offers smoothstep and instant.",
+
+            "New injector model: NHNE / HEM, which accounts for N2O boiling as it flows through the orifices. A discharge coefficient fitted with SPI has to be refitted for it.",
+
+            "The feed-line loss can now be given as a fraction of the tank-to-chamber pressure drop, as an alternative to a fixed pressure.",
+
+            "Added a nozzle efficiency factor, and the divergence half-angle or divergence length. The half-angle defaults to 15 degrees, which lowers thrust by about 2% compared with previous versions.",
+
+            "New flight model: the rocket leaves a launch rail and then follows a gravity turn, gravity weakens with altitude, the atmosphere follows the launch-day air temperature, and drag rises with Mach number. Rail departure speed and maximum Mach number are now outputs.",
+
+            "Drag curves: the drag coefficient's row has a dropdown to import a drag curve from an OpenRocket export. Past imports stay in the list, and the chosen curve is saved inside the preset.",
+
+            "Added a Static fire option on the Rocket body tab. It holds the rocket on the test stand and ends the run when the engine stops.",
+
+            "The ullage fraction input is now called the ullage factor, and its description clarifies that it means vapour volume over liquid volume.",
+
+            "New warnings: the fuel grain depleted with oxidizer left, low rail departure speed, apogee during the burn, and apogee below main chute opening altitude.",
+
+            "The results page shows the tank's dip tube length (the vapour height at fill), the nozzle losses and the launch rail.",
+
+            "Fixed several physics bugs, including typos in the N2O property table, the chamber's starting state and errors in the chemistry (CEA) table. Fuel-rich configs see the largest change.",
+
+            "Fixed an error message when closing the window while a page was loading.",
+        ],
+    },
+    {
         "version": "1.6",
         "date":    "2026-09-06",
         "notes": [
             "Added combustion chamber efficiency (c-star; c*) to unsteady inputs. The user may now specify an efficiency fraction at which the combustion chamber operates. Defaults to 0.9, which is typical for a paraffin/N2O hybrid. Previous versions behaved as though it were 1.0, so chamber pressure, thrust and Isp will read slightly lower than before.",
             
-            "Fixed bug where program crashed if attempting to run a simulation immediately after opening graphs. Graph creation should not also appear smoother, with less jittery behavior on the screen while they are loading.",
+            "Fixed bug where program crashed if attempting to run a simulation immediately after opening graphs. Graph creation should now also appear smoother, with less jittery behavior on the screen while they are loading.",
             
             "Moved graph creation to results page so unsteady runs produce results faster by default.",
             
@@ -35,7 +70,7 @@ PATCHNOTES: list[dict] = [
                         
             "When using SI units, pressures display in kPa rather than Pa.",
             
-            "Added new warnings (rocket outer diameter is more than 40% larger than outer fuel diameter, or if rocket outer diameter is more than 50% of rocket height; main chute deployment is under 1000 ft AGL; regression rate constant high/low)."
+            "Added new warnings (rocket outer diameter is more than 40% larger than outer fuel diameter, or if rocket outer diameter is more than 50% of rocket height; main chute deployment is under 1000 ft AGL; regression rate constant high/low).",
             
             "Upgraded unsteady terminal printout, better for debugging & more intuitive.",
             

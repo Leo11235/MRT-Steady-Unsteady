@@ -14,7 +14,7 @@
             "checks": {
                 "files_exist": ["sim_data.json"],
                 "json_path_exists": ["performance.overall", "event_log", "data.time"],
-                "reaches_phases": ["phase_1", "phase_2", "phase_3", "phase_5", "phase_6", "phase_7"],
+                "reaches_phases": ["phase_1", "phase_2", "phase_3", "phase_4", "phase_6", "phase_7", "phase_8"],
                 "value_between": {
                     "performance.overall.peak_chamber_pressure": [50000, 30000000],
                     "performance.overall.burntime": [3, 40],
@@ -29,7 +29,7 @@
                 "tank_internal_diameter": [0.2, "m"],
                 "tank_temperature": [25.0, "C"],
                 "tank_oxidizer_mass": [15.5, "kg"],
-                "tank_ullage_fraction": [0.1, "."],
+                "tank_ullage_factor": [0.1, "."],
                 "tank_internal_length": [null, "m"]
             },
             "CV2_valve": {

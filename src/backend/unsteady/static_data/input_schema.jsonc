@@ -8,10 +8,19 @@
       "tank_internal_diameter",
       "tank_temperature",
       "tank_oxidizer_mass",
-      ["tank_ullage_fraction", "tank_internal_length"]
+      ["tank_ullage_factor", "tank_ullage_volume_fraction", "tank_internal_length"]
+    ],
+    "joel_polytropic": [
+      "tank_internal_diameter",
+      "tank_temperature",
+      "tank_oxidizer_mass",
+      ["tank_ullage_factor", "tank_ullage_volume_fraction", "tank_internal_length"]
     ]
   },
   "CV2_valve": {
+    "smoothstep": [
+      "valve_time_constant"
+    ],
     "linear": [
       "valve_time_constant"
     ],
@@ -26,8 +35,15 @@
       "injector_discharge_coefficient",
       "injector_number_of_holes",
       "injector_hole_diameter",
-      "feed_pressure_loss"
+      ["feed_pressure_loss", "feed_pressure_loss_fraction"]
+    ],
+    "NHNE": [
+      "injector_discharge_coefficient",
+      "injector_number_of_holes",
+      "injector_hole_diameter",
+      ["feed_pressure_loss", "feed_pressure_loss_fraction"]
     ]
+    // v1.6.17: joel_SPI (SPI with only the constant feed loss) removed; config.py's LEGACY_MODELS runs it as SPI
   },
   "CV4_chamber": {
     "0D_quasi_steady": [
@@ -47,11 +63,32 @@
   "CV5_nozzle": {
     "1D_frozen": [
       "nozzle_throat_diameter",
-      "nozzle_exit_diameter"
+      "nozzle_exit_diameter",
+      // optional groups (v1.6.5): fill at most one key; blank uses the defaults given here
+      {"nozzle_divergence_half_angle": [15.0, "deg"], "nozzle_divergence_length": null},
+      {"nozzle_efficiency": [1.0, "."]}
     ]
   },
   "CV6_trajectory": {
     "2dof": [
+      "rocket_dry_mass",
+      ["rocket_drag_coefficient", "rocket_drag_curve"], // a constant drag coefficient or a drag-versus-Mach curve (v1.6.6)
+      "rocket_outer_diameter",
+      "rocket_launch_angle",
+      "drogue_parachute_drag_coefficient",
+      "drogue_parachute_diameter",
+      "main_parachute_deployment_altitude_agl",
+      "main_parachute_drag_coefficient",
+      "main_parachute_diameter",
+      "launch_site_altitude_asl",
+      // optional (v1.6.6)
+      {"rail_length": [5.2, "m"]},
+      {"rail_button_height": [0.0, "m"]},
+      {"launch_air_temperature": [20.0, "C"]}
+    ],
+    // v1.6.8: Joel's flight: a straight line at the launch angle until apogee, then a vertical descent, with a constant
+    // drag coefficient and the standard atmosphere. The rail only sets where the departure speed is read.
+    "joel_1dof": [
       "rocket_dry_mass",
       "rocket_drag_coefficient",
       "rocket_outer_diameter",
@@ -61,7 +98,12 @@
       "main_parachute_deployment_altitude_agl",
       "main_parachute_drag_coefficient",
       "main_parachute_diameter",
-      "launch_site_altitude_asl"
+      "launch_site_altitude_asl",
+      {"rail_length": [5.2, "m"]}
+    ],
+    "static_fire": [
+      "launch_site_altitude_asl",
+      {"launch_air_temperature": [20.0, "C"]}
     ]
   }
 }

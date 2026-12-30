@@ -78,6 +78,7 @@ _MAIN_ROWS: tuple = (
     "average_thrust",
     "total_impulse",
     "pad_thrust_to_weight",
+    "rail_departure_speed",
     # The registry calls this "Peak acceleration" so the per-phase grid row reads
     # cleanly. Here it needs the qualifier: the summary figure is burn-only, while
     # the grid also covers descent, where parachute inflation is much larger.
@@ -111,9 +112,12 @@ _HARDWARE: tuple = (
         ("N₂O parameters", (
             "tank_temperature",
             "tank_oxidizer_mass",
-            "tank_ullage_fraction",
+            "tank_ullage_factor",
+            "tank_ullage_volume_fraction",
             "tank_liquid_volume",
             "tank_ullage_volume",
+            "tank_dip_tube_length",
+            "N2O_properties",
         )),
     )),
     ("CV2_valve", "CV2: Valve", ()),        # model-dependent; see _render_valve
@@ -162,6 +166,11 @@ _HARDWARE: tuple = (
             "nozzle_exit_area",
             "nozzle_expansion_ratio",
         )),
+        ("Losses", (
+            "nozzle_divergence_half_angle",
+            "nozzle_divergence_factor",
+            "nozzle_efficiency",
+        )),
     )),
     ("CV6_trajectory", "CV6: Trajectory", (
         ("Construction", (
@@ -171,9 +180,16 @@ _HARDWARE: tuple = (
         )),
         ("Flight parameters", (
             "rocket_drag_coefficient",
+            "rocket_drag_curve",
             "rocket_launch_angle",
             "launch_site_altitude_asl",
+            "launch_air_temperature",
             "landing_downrange",
+        )),
+        ("Launch rail", (
+            "rail_length",
+            "rail_button_height",
+            "rail_guided_length",
         )),
         ("Parachutes", (
             "drogue_parachute_radius",
@@ -214,10 +230,13 @@ _HARDWARE_TAB = "Hardware & Parameters"
 # Terminal states, said in a way a person would say them.
 _RUN_LABELS = {
     "success_landed": "Success",
+    "static_fire_complete": "Static fire complete",
     "liquid_quench": "Liquid quench",
     "apogee_abort": "Apogee abort",
     "phase_timeout": "Phase timeout",
     "failed_to_launch": "Failed to launch",
+    "ground_impact": "Hit the ground during the burn",
+    "ignition_failed": "Ignition failed",
     "unknown": "Unknown terminal state",
 }
 
@@ -382,7 +401,7 @@ class UnsteadyResultsPage(ResultsPage):
         """(text, colour) for the Run row.
 
         A nominal run says so in one word. Anything else names the state and
-        gives the reason with it, because "apogee_abort" on its own tells a
+        gives the reason with it, because "liquid_quench" on its own tells a
         reader nothing about what to change.
         """
         metadata = self.results.get("metadata") or {}

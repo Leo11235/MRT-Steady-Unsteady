@@ -174,6 +174,8 @@ _SPECS: tuple[OutputSpec, ...] = (
     OutputSpec("average_OF_ratio", "Average O/F ratio", DIMENSIONLESS,
                ("overall", "phase"),
                help="Mean oxidizer-to-fuel mass ratio over the burn."),
+    OutputSpec("max_ideal_gas_residual", "Max ideal-gas residual", DIMENSIONLESS, ("overall",),
+               help="Largest mismatch during the burn between the gas the chamber holds and the gas its pressure implies. Should stay well under 0.1%."),
 
     # ---- flight -------------------------------------------------------
     OutputSpec("apogee_agl", "Apogee (AGL)", "distance", ("overall",),
@@ -184,6 +186,14 @@ _SPECS: tuple[OutputSpec, ...] = (
                help="Peak altitude above sea level."),
     OutputSpec("landing_downrange", "Horizontal distance at landing", "distance", ("overall",),
                help="Downrange distance from the launch site at the last timestep."),
+    OutputSpec("rail_departure_speed", "Rail departure speed", "velocity", ("overall",),
+               help="Speed as the upper rail button leaves the rail. The Spaceport America Cup asks for at least 30 m/s."),
+    OutputSpec("rail_departure_time", "Rail departure time", "time", ("overall",),
+               help="Time after the valve opens at which the rocket leaves the rail."),
+    OutputSpec("max_speed", "Maximum speed", "velocity", ("overall",),
+               help="Highest speed over the whole flight."),
+    OutputSpec("max_mach_number", "Maximum Mach number", DIMENSIONLESS, ("overall",),
+               help="Highest Mach number over the whole flight, at the local speed of sound."),
     OutputSpec("peak_velocity", "Peak velocity", "velocity", ("phase", "steady"),
                aggregate="max", legacy=("peak_velocity_ms",),
                help="Highest speed reached. Per phase in unsteady; over the whole ascent "
@@ -234,15 +244,26 @@ _SPECS: tuple[OutputSpec, ...] = (
     OutputSpec("tank_internal_radius", "Internal diameter", "length", ("static",),
                display_scale=2.0),
     OutputSpec("tank_internal_length", "End-to-end internal length", "length", ("static",),
-               help="Given directly, or solved for from the ullage fraction."),
+               help="Given directly, or solved for from the ullage."),
     OutputSpec("tank_volume", "Volume", "volume", ("static",)),
     OutputSpec("tank_temperature", "Initial temperature", "temperature", ("static",)),
     OutputSpec("tank_oxidizer_mass", "Oxidizer mass", "mass", ("static",)),
-    OutputSpec("tank_ullage_fraction", "Ullage fraction", DIMENSIONLESS, ("static",),
+    OutputSpec("tank_ullage_factor", "Ullage factor (V_v/V_l)", DIMENSIONLESS, ("static",),
+               legacy=("tank_ullage_fraction",),
                help="Vapour volume over LIQUID volume, not over total. 0.10 is a tank "
                     "one eleventh gas by volume."),
+    OutputSpec("tank_ullage_volume_fraction", "Ullage volume fraction (V_v/V_T)", DIMENSIONLESS, ("static",),
+               help="Share of the tank's volume that is vapour at t=0."),
     OutputSpec("tank_liquid_volume", "Liquid volume", "volume", ("static",)),
     OutputSpec("tank_ullage_volume", "Ullage volume", "volume", ("static",)),
+    OutputSpec("tank_dip_tube_length", "Dip-tube length", "length", ("static",),
+               help="Length of a vent dip tube, hung from the top of the tank, that stops a fill from below at this "
+                    "ullage: the height of the vapour space at the initial temperature. A tank filled colder and "
+                    "left to warm needs a longer tube."),
+    OutputSpec("physics_model", "Overall physics model", TEXT, ("static",),
+               help="custom: each control volume's own model; two_phase_equilibrium: the program's own models (equilibrium tank, two-phase injector); polytropic_incompressible: Jean-Philyppe's 2023 model."),
+    OutputSpec("N2O_properties", "N2O property table", TEXT, ("static",),
+               help="Saturated N2O properties the run used: lemmon_span (reference equation of state) or perry (the correlations and table used up to v1.6.2)."),
 
     # CV2 valve
     OutputSpec("valve_time_constant", "Time constant", "time", ("static",)),
@@ -255,6 +276,8 @@ _SPECS: tuple[OutputSpec, ...] = (
     OutputSpec("injector_hole_radius", "Hole diameter", "injector_length", ("static",), display_scale=2.0),
     OutputSpec("injector_hole_area", "Hole area", "injector_area", ("static",)),
     OutputSpec("feed_pressure_loss", "Feed pressure loss", "pressure", ("static",)),
+    OutputSpec("feed_pressure_loss_fraction", "Feed pressure loss fraction", DIMENSIONLESS, ("static",),
+               help="Share of the tank-to-chamber pressure drop lost in the feed line and valve (zeta)."),
 
     # CV4 chamber
     OutputSpec("chamber_fuel_external_radius", "External diameter", "length", ("static",),
@@ -273,14 +296,12 @@ _SPECS: tuple[OutputSpec, ...] = (
     OutputSpec("post_chamber_volume", "Volume", "volume", ("static",)),
     OutputSpec("chamber_regression_rate_scaling_constant", "Regression rate scaling constant",
                DIMENSIONLESS, ("static",),
-               help="The 'a' in r_dot = a*G_ox^n. Stored in SI; see the regression "
-                    "coefficient appendix in the developer manual."),
+               help="The 'a' in r_dot = a*G_ox^n. Stored in SI; see the regression coefficient appendix in the developer manual."),
     OutputSpec("chamber_regression_rate_exponent", "Regression rate exponent",
                DIMENSIONLESS, ("static",)),
     OutputSpec("chamber_cstar_efficiency", "Combustion efficiency (c*)",
                DIMENSIONLESS, ("static",),
-               help="Fraction of the theoretical characteristic velocity the chamber "
-                    "delivers."),
+               help="Fraction of the theoretical characteristic velocity the chamber delivers."),
 
     # CV5 nozzle
     # Steady sizes its nozzle rather than being given one, so it writes these
@@ -294,6 +315,13 @@ _SPECS: tuple[OutputSpec, ...] = (
     OutputSpec("nozzle_expansion_ratio", "Expansion ratio", DIMENSIONLESS,
                ("static", "steady"),
                help="Exit area over throat area."),
+    OutputSpec("nozzle_divergence_half_angle", "Divergence half-angle", "angle", ("static",),
+               help="Half-angle of the conical diverging section, given or worked out from its length."),
+    OutputSpec("nozzle_divergence_length", "Divergence length", "length", ("static",)),
+    OutputSpec("nozzle_divergence_factor", "Divergence factor", DIMENSIONLESS, ("static",),
+               help="Share of the exit momentum that points along the axis, (1 + cos alpha)/2."),
+    OutputSpec("nozzle_efficiency", "Nozzle efficiency", DIMENSIONLESS, ("static",),
+               help="Thrust multiplier for nozzle losses other than divergence (friction, heat transfer, two-phase flow)."),
 
     # CV6 trajectory
     OutputSpec("rocket_dry_mass", "Dry mass", "mass", ("static",)),
@@ -302,6 +330,15 @@ _SPECS: tuple[OutputSpec, ...] = (
     OutputSpec("rocket_drag_coefficient", "Drag coefficient", DIMENSIONLESS, ("static",)),
     OutputSpec("rocket_launch_angle", "Launch angle", "angle", ("static",)),
     OutputSpec("launch_site_altitude_asl", "Launch altitude ASL", "distance", ("static",)),
+    OutputSpec("launch_air_temperature", "Launch-day air temperature", "temperature", ("static",),
+               help="Air temperature at the site; it shifts the whole standard-atmosphere temperature profile."),
+    OutputSpec("rail_length", "Rail length", "distance", ("static",)),
+    OutputSpec("rail_button_height", "Rail button height", "distance", ("static",),
+               help="Height of the upper rail button above the nozzle exit."),
+    OutputSpec("rail_guided_length", "Guided travel on the rail", "distance", ("static",),
+               help="Rail length less the button height: how far the rocket travels before it leaves the rail."),
+    OutputSpec("rocket_drag_curve", "Drag curve", TEXT, ("static",),
+               help="Drag-versus-Mach curve used in place of the drag coefficient and its generic Mach curve; absent when the drag coefficient is used."),
     OutputSpec("drogue_parachute_radius", "Drogue diameter", "canopy_length", ("static",), display_scale=2.0),
     OutputSpec("drogue_parachute_drag_coefficient", "Drogue drag coefficient", DIMENSIONLESS, ("static",)),
     OutputSpec("drogue_parachute_frontal_area", "Drogue frontal area", "canopy_area", ("static",)),
@@ -639,7 +676,7 @@ def check_registry_covers_results(results: Any) -> list[str]:
 
     static = (results.get("static") or {}).get("rocket_inputs") or {}
     for key, value in static.items():
-        if key in ("CV_models", "epsilons"):
+        if key == "CV_models":
             continue            # nested structures, rendered by their own panels
         if not has(key):
             problems.append(f"static.rocket_inputs: {key!r} is in the file but has no OutputSpec")

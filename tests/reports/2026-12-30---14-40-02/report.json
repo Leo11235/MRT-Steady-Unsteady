@@ -1,0 +1,4726 @@
+{
+  "generated_at": "2026-12-30 14:40:02",
+  "environment": {
+    "generated": "2026-12-30T14:40:01",
+    "python": "3.13.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cwd": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "matplotlib": "3.10.9",
+    "rocketcea": "1.2.3",
+    "pypropep": "installed",
+    "json5": "0.14.0",
+    "app_version": "1.7",
+    "git_commit": "a1a8d6e",
+    "git_branch": "dev-branch",
+    "git_dirty": "yes"
+  },
+  "summary": {
+    "total": 183,
+    "passed": 183,
+    "failed": 0
+  },
+  "clusters": [],
+  "timing_outliers": [
+    {
+      "test": "01_parametric_baseline",
+      "kind": "steady",
+      "elapsed": "25.6s",
+      "median": "1.8s"
+    },
+    {
+      "test": "20_parametric_sweep_fuel_length",
+      "kind": "steady",
+      "elapsed": "14.7s",
+      "median": "1.8s"
+    },
+    {
+      "test": "23_parametric_sweep_two_vars",
+      "kind": "steady",
+      "elapsed": "18.4s",
+      "median": "1.8s"
+    },
+    {
+      "test": "30_units_output_mrt_parametric",
+      "kind": "steady",
+      "elapsed": "27.0s",
+      "median": "1.8s"
+    },
+    {
+      "test": "47_parametric_three_variables",
+      "kind": "steady",
+      "elapsed": "24.9s",
+      "median": "1.8s"
+    },
+    {
+      "test": "51_parametric_mixed_units_sweep",
+      "kind": "steady",
+      "elapsed": "64.9s",
+      "median": "1.8s"
+    },
+    {
+      "test": "58_parametric_all_variables",
+      "kind": "steady",
+      "elapsed": "323.1s",
+      "median": "1.8s"
+    }
+  ],
+  "tests": [
+    {
+      "name": "00_fuel_mass_convergence_baseline",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\00_fuel_mass_convergence_baseline.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.099,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "01_parametric_baseline",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\01_parametric_baseline.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 25.611,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        }
+      ]
+    },
+    {
+      "name": "02_hotfire_baseline",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\02_hotfire_baseline.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.172,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "03_hotfire_alt_diameter_only",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\03_hotfire_alt_diameter_only.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.161,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "04_hotfire_high_chamber_pressure",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\04_hotfire_high_chamber_pressure.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.16,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "05_hotfire_low_chamber_pressure",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\05_hotfire_low_chamber_pressure.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.209,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "06_hotfire_high_ox_flow",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\06_hotfire_high_ox_flow.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.177,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "07_hotfire_low_ox_flow",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\07_hotfire_low_ox_flow.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.162,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "08_hotfire_short_grain",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\08_hotfire_short_grain.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.163,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "09_hotfire_long_grain",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\09_hotfire_long_grain.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.158,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "10_hotfire_fail_both_alt_filled",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\10_hotfire_fail_both_alt_filled.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.002,
+      "checks": []
+    },
+    {
+      "name": "11_hotfire_fail_missing_ox_type",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\11_hotfire_fail_missing_ox_type.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.002,
+      "checks": []
+    },
+    {
+      "name": "12_convergence_high_apogee",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\12_convergence_high_apogee.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.004,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "13_convergence_low_apogee",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\13_convergence_low_apogee.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.138,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "14_convergence_impossible_apogee",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\14_convergence_impossible_apogee.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.478,
+      "checks": [
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "15_convergence_off_vertical_launch",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\15_convergence_off_vertical_launch.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 1.992,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "16_convergence_high_drag",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\16_convergence_high_drag.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 1.834,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "17_convergence_heavy_dry_mass",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\17_convergence_heavy_dry_mass.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 1.314,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "18_convergence_light_dry_mass",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\18_convergence_light_dry_mass.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 1.995,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "19_convergence_fail_missing_kinematics",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\19_convergence_fail_missing_kinematics.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.002,
+      "checks": []
+    },
+    {
+      "name": "20_parametric_sweep_fuel_length",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\20_parametric_sweep_fuel_length.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 14.744,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        }
+      ]
+    },
+    {
+      "name": "21_parametric_sweep_ox_flow",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\21_parametric_sweep_ox_flow.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 12.674,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        }
+      ]
+    },
+    {
+      "name": "22_parametric_sweep_chamber_pressure",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\22_parametric_sweep_chamber_pressure.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 12.942,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        }
+      ]
+    },
+    {
+      "name": "23_parametric_sweep_two_vars",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\23_parametric_sweep_two_vars.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 18.396,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        }
+      ]
+    },
+    {
+      "name": "24_parametric_single_point",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\24_parametric_single_point.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 1.887,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        }
+      ]
+    },
+    {
+      "name": "25_parametric_fail_low_gt_high",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\25_parametric_fail_low_gt_high.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.002,
+      "checks": []
+    },
+    {
+      "name": "26_parametric_fail_missing_step_size",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\26_parametric_fail_missing_step_size.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.002,
+      "checks": []
+    },
+    {
+      "name": "27_parametric_fail_zero_step_size",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\27_parametric_fail_zero_step_size.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.002,
+      "checks": []
+    },
+    {
+      "name": "28_units_output_mrt_convergence",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\28_units_output_mrt_convergence.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.202,
+      "checks": [
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "29_units_output_mrt_hotfire",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\29_units_output_mrt_hotfire.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.162,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "30_units_output_mrt_parametric",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\30_units_output_mrt_parametric.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 26.992,
+      "checks": [
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "31_units_output_defaults_to_mrt",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\31_units_output_defaults_to_mrt.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.22,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "32_units_output_imp_is_a_no_op",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\32_units_output_imp_is_a_no_op.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.169,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "33_units_input_imperial_equivalent",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\33_units_input_imperial_equivalent.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.208,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "34_units_input_metric_mixed_bag",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\34_units_input_metric_mixed_bag.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.19,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "35_convergence_tight_tolerance",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\35_convergence_tight_tolerance.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.985,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "36_convergence_loose_tolerance",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\36_convergence_loose_tolerance.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.864,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "37_convergence_min_port_radius_binds",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\37_convergence_min_port_radius_binds.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.566,
+      "checks": [
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "38_convergence_vertical_launch",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\38_convergence_vertical_launch.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.358,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "39_convergence_steep_launch_angle",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\39_convergence_steep_launch_angle.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.005,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "40_convergence_very_low_apogee",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\40_convergence_very_low_apogee.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.359,
+      "checks": [
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "41_hotfire_high_regression_constant",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\41_hotfire_high_regression_constant.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.175,
+      "checks": [
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "42_hotfire_low_regression_constant",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\42_hotfire_low_regression_constant.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.161,
+      "checks": [
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "43_hotfire_dense_fuel",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\43_hotfire_dense_fuel.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.169,
+      "checks": [
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "44_hotfire_light_fuel",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\44_hotfire_light_fuel.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.165,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "45_hotfire_tight_initial_port",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\45_hotfire_tight_initial_port.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.161,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "46_hotfire_wide_initial_port",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\46_hotfire_wide_initial_port.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 0.235,
+      "checks": [
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "47_parametric_three_variables",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\47_parametric_three_variables.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 24.858,
+      "checks": [
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "48_parametric_sweep_kinematics_variable",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\48_parametric_sweep_kinematics_variable.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 13.533,
+      "checks": [
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "49_parametric_sweep_dry_mass",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\49_parametric_sweep_dry_mass.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 8.56,
+      "checks": [
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "50_parametric_non_integer_step_count",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\50_parametric_non_integer_step_count.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 5.162,
+      "checks": [
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "51_parametric_mixed_units_sweep",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\51_parametric_mixed_units_sweep.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 64.924,
+      "checks": [
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "52_parametric_two_point_sweep",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\52_parametric_two_point_sweep.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 5.129,
+      "checks": [
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        },
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        }
+      ]
+    },
+    {
+      "name": "53_fail_missing_regression_exponent",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\53_fail_missing_regression_exponent.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.001,
+      "checks": []
+    },
+    {
+      "name": "54_fail_hotfire_neither_alt_filled",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\54_fail_hotfire_neither_alt_filled.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.002,
+      "checks": []
+    },
+    {
+      "name": "55_fail_unknown_simulation_type",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\55_fail_unknown_simulation_type.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.002,
+      "checks": []
+    },
+    {
+      "name": "56_fail_impossible_grain_geometry",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\56_fail_impossible_grain_geometry.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.002,
+      "checks": []
+    },
+    {
+      "name": "58_parametric_all_variables",
+      "kind": "steady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\steady_configs\\58_parametric_all_variables.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 323.076,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "list_length",
+          "passed": true,
+          "message": "lengths match"
+        }
+      ]
+    },
+    {
+      "name": "00_baseline",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\00_baseline.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.026,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "01_no_warnings",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\01_no_warnings.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.793,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "warnings_equal",
+          "passed": true,
+          "message": "matches"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "02_graphs",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\02_graphs.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 18.25,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 3 present"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "report PDF and PNGs render with real content"
+        }
+      ]
+    },
+    {
+      "name": "03_stall_luminor_verbatim",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\03_stall_luminor_verbatim.jsonc",
+      "passed": true,
+      "expected": "engine_abort",
+      "outcome": "engine_abort",
+      "elapsed_s": 1.667,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        }
+      ]
+    },
+    {
+      "name": "04_stress_high_regression_rate",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\04_stress_high_regression_rate.jsonc",
+      "passed": true,
+      "expected": "engine_abort",
+      "outcome": "engine_abort",
+      "elapsed_s": 1.708,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        }
+      ]
+    },
+    {
+      "name": "05_stress_small_throat",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\05_stress_small_throat.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.683,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "06_stress_near_burnthrough_grain",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\06_stress_near_burnthrough_grain.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.154,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "07_stress_low_feed_pressure_loss",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\07_stress_low_feed_pressure_loss.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.902,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "08_stress_high_injector_area",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\08_stress_high_injector_area.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.16,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "09_stress_low_ullage",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\09_stress_low_ullage.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.808,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "100_fail_nozzle_both_divergence_inputs",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\100_fail_nozzle_both_divergence_inputs.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.197,
+      "checks": []
+    },
+    {
+      "name": "101_fail_nozzle_efficiency_above_one",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\101_fail_nozzle_efficiency_above_one.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.195,
+      "checks": []
+    },
+    {
+      "name": "102_rail_button_height",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\102_rail_button_height.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.73,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "rail 1.4e-09, gravity 1.8e-15, departure 8.0e-10, turn 6.00 to 12.21 deg"
+        }
+      ]
+    },
+    {
+      "name": "103_static_fire",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\103_static_fire.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 12.719,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "report PDF and PNGs render with real content"
+        }
+      ]
+    },
+    {
+      "name": "104_drag_curve",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\104_drag_curve.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.936,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "custom_check",
+          "passed": "True",
+          "message": "max error 0.0e+00; C_d from 0.550 to 0.870 over Mach 0 to 1.16"
+        }
+      ]
+    },
+    {
+      "name": "105_cold_launch_day",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\105_cold_launch_day.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.722,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "106_fail_rail_button_at_rail_top",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\106_fail_rail_button_at_rail_top.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.191,
+      "checks": []
+    },
+    {
+      "name": "107_fail_malformed_drag_curve",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\107_fail_malformed_drag_curve.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.199,
+      "checks": []
+    },
+    {
+      "name": "108_fail_launch_air_too_hot",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\108_fail_launch_air_too_hot.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.197,
+      "checks": []
+    },
+    {
+      "name": "109_gravity_turn_60deg_launch",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\109_gravity_turn_60deg_launch.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.118,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        }
+      ]
+    },
+    {
+      "name": "10_stress_short_burn",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\10_stress_short_burn.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.512,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "110_fail_drag_coefficient_and_curve",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\110_fail_drag_coefficient_and_curve.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.202,
+      "checks": []
+    },
+    {
+      "name": "111_fail_no_drag_input",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\111_fail_no_drag_input.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.19,
+      "checks": []
+    },
+    {
+      "name": "112_fail_unit_of_wrong_quantity",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\112_fail_unit_of_wrong_quantity.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.192,
+      "checks": []
+    },
+    {
+      "name": "113_fail_text_where_number_expected",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\113_fail_text_where_number_expected.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.193,
+      "checks": []
+    },
+    {
+      "name": "114_static_fire_with_flight_inputs",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\114_static_fire_with_flight_inputs.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.457,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        }
+      ]
+    },
+    {
+      "name": "115_steep_launch_hits_ground",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\115_steep_launch_hits_ground.jsonc",
+      "passed": true,
+      "expected": "engine_abort",
+      "outcome": "engine_abort",
+      "elapsed_s": 1.035,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        }
+      ]
+    },
+    {
+      "name": "116_fail_feed_loss_blocks_ignition",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\116_fail_feed_loss_blocks_ignition.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.191,
+      "checks": []
+    },
+    {
+      "name": "117_two_hole_injector_never_ignites",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\117_two_hole_injector_never_ignites.jsonc",
+      "passed": true,
+      "expected": "engine_abort",
+      "outcome": "engine_abort",
+      "elapsed_s": 1.105,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        }
+      ]
+    },
+    {
+      "name": "118_physics_model_leo",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\118_physics_model_leo.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 9.527,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "119_physics_model_joel",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\119_physics_model_joel.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.455,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "switch 3.1e-17, line 2.0e-08 rad, vertical 8.3e-14 m/s, dry 0.0e+00 kg, drag 0.0e+00"
+        }
+      ]
+    },
+    {
+      "name": "11_stress_long_burn",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\11_stress_long_burn.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 5.971,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "120_fail_joel_with_drag_curve_only",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\120_fail_joel_with_drag_curve_only.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.217,
+      "checks": []
+    },
+    {
+      "name": "121_fail_unknown_physics_model",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\121_fail_unknown_physics_model.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.12,
+      "checks": []
+    },
+    {
+      "name": "122_physics_model_joel_static_fire",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\122_physics_model_joel_static_fire.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.599,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        }
+      ]
+    },
+    {
+      "name": "123_fail_leo_without_valve_time_constant",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\123_fail_leo_without_valve_time_constant.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.19,
+      "checks": []
+    },
+    {
+      "name": "124_joel_athos_design_point",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\124_joel_athos_design_point.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.271,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "switch 1.4e-16, line 7.6e-08 rad, vertical 4.8e-14 m/s, dry 0.0e+00 kg, drag 0.0e+00"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        }
+      ]
+    },
+    {
+      "name": "125_leo_model_athos_ignition",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\125_leo_model_athos_ignition.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 7.442,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        }
+      ]
+    },
+    {
+      "name": "126_generic_drag_mach_shape",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\126_generic_drag_mach_shape.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.166,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "max relative error 0.0e+00; points per piece (to M 1, to 1.325, beyond) [4941, 363, 54]; C_d/C_d0 up to 1.400 at Mach 1.20"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "127_joel_explicit_losses",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\127_joel_explicit_losses.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.031,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        }
+      ]
+    },
+    {
+      "name": "128_legacy_joel_model_names",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\128_legacy_joel_model_names.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.301,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "switch 1.4e-16, line 7.6e-08 rad, vertical 4.8e-14 m/s, dry 0.0e+00 kg, drag 0.0e+00"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        }
+      ]
+    },
+    {
+      "name": "129_drag_curve_import",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\129_drag_curve_import.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.972,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "63 points from the export; max error 0.0e+00; C_d from 0.490 to 0.710 over Mach 0 to 1.21"
+        }
+      ]
+    },
+    {
+      "name": "12_stress_instant_valve",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\12_stress_instant_valve.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.498,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "130_main_at_apogee",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\130_main_at_apogee.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 6.564,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "main opened at apogee, 6196 m above sea level"
+        }
+      ]
+    },
+    {
+      "name": "13_fail_missing_cv3_injector",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\13_fail_missing_cv3_injector.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.168,
+      "checks": []
+    },
+    {
+      "name": "14_fail_cv4_both_alt_filled",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\14_fail_cv4_both_alt_filled.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.179,
+      "checks": []
+    },
+    {
+      "name": "15_fail_cv1_alt_neither",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\15_fail_cv1_alt_neither.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.176,
+      "checks": []
+    },
+    {
+      "name": "16_fail_inner_gt_outer",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\16_fail_inner_gt_outer.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.185,
+      "checks": []
+    },
+    {
+      "name": "17_valve_linear",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\17_valve_linear.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.059,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "18_phase4a_burnthrough_in_gas_blowdown",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\18_phase4a_burnthrough_in_gas_blowdown.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.719,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "19_tank_via_length_branch",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\19_tank_via_length_branch.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.74,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "20_chamber_via_diameter_branch",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\20_chamber_via_diameter_branch.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.717,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "21_fuel_limited_burnout",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\21_fuel_limited_burnout.jsonc",
+      "passed": true,
+      "expected": "engine_abort",
+      "outcome": "engine_abort",
+      "elapsed_s": 1.255,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        }
+      ]
+    },
+    {
+      "name": "22_fast_ignition",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\22_fast_ignition.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.761,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "23_slow_ignition",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\23_slow_ignition.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 5.124,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "24_reaches_landing",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\24_reaches_landing.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.61,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "25_off_vertical_launch",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\25_off_vertical_launch.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.815,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "26_high_altitude_launch",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\26_high_altitude_launch.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.478,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "27_warn_short_fuel_grain",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\27_warn_short_fuel_grain.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.214,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "28_phase4a_burnthrough_thinner_web",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\28_phase4a_burnthrough_thinner_web.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.235,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "32_phase4_large_chamber_volume",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\32_phase4_large_chamber_volume.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.596,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "33_nozzle_area_ratio_near_unity",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\33_nozzle_area_ratio_near_unity.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.315,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "35_nozzle_very_high_area_ratio",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\35_nozzle_very_high_area_ratio.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.061,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "36_nozzle_large_throat_low_chamber_pressure",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\36_nozzle_large_throat_low_chamber_pressure.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.826,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "37_nozzle_sea_level_launch",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\37_nozzle_sea_level_launch.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.886,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "38_nozzle_very_high_launch_site",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\38_nozzle_very_high_launch_site.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.185,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "39_nozzle_tiny_throat_high_pressure",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\39_nozzle_tiny_throat_high_pressure.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.709,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "40_injector_near_zero_feed_loss",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\40_injector_near_zero_feed_loss.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.174,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "41_injector_huge_feed_loss",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\41_injector_huge_feed_loss.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.977,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "42_injector_feed_loss_near_tank_pressure",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\42_injector_feed_loss_near_tank_pressure.jsonc",
+      "passed": true,
+      "expected": "engine_abort",
+      "outcome": "engine_abort",
+      "elapsed_s": 1.6,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "43_injector_very_low_discharge_coefficient",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\43_injector_very_low_discharge_coefficient.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.326,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "44_injector_four_large_holes",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\44_injector_four_large_holes.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.139,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "45_injector_many_tiny_holes",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\45_injector_many_tiny_holes.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.838,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "46_thrust_floor_disabled",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\46_thrust_floor_disabled.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.453,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "47_thrust_floor_aggressive",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\47_thrust_floor_aggressive.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.609,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "48_k_amb_raised",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\48_k_amb_raised.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.848,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "51_cea_probe_low_of_ratio",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\51_cea_probe_low_of_ratio.jsonc",
+      "passed": true,
+      "expected": "engine_abort",
+      "outcome": "engine_abort",
+      "elapsed_s": 1.685,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "52_cea_probe_low_chamber_pressure",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\52_cea_probe_low_chamber_pressure.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.729,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "53_cea_probe_extreme_pressure_tiny_throat",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\53_cea_probe_extreme_pressure_tiny_throat.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 5.442,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "54_n2o_cold_tank_start",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\54_n2o_cold_tank_start.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.178,
+      "checks": []
+    },
+    {
+      "name": "55_n2o_near_critical_tank",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\55_n2o_near_critical_tank.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.841,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "56_n2o_floor_via_deep_blowdown",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\56_n2o_floor_via_deep_blowdown.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.095,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "57_terminal_phase_timeout",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\57_terminal_phase_timeout.jsonc",
+      "passed": true,
+      "expected": "engine_abort",
+      "outcome": "engine_abort",
+      "elapsed_s": 0.661,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "58_terminal_quench_during_ignition",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\58_terminal_quench_during_ignition.jsonc",
+      "passed": true,
+      "expected": "engine_abort",
+      "outcome": "engine_abort",
+      "elapsed_s": 1.366,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "59_apogee_during_burn_probe",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\59_apogee_during_burn_probe.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.209,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        }
+      ]
+    },
+    {
+      "name": "60_terminal_metadata_present_on_success",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\60_terminal_metadata_present_on_success.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.809,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "61_units_imperial_equivalent",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\61_units_imperial_equivalent.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.868,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "62_units_metric_mixed_bag",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\62_units_metric_mixed_bag.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.872,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "63_units_temperature_celsius_only",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\63_units_temperature_celsius_only.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.828,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "64_units_fail_unknown_unit_string",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\64_units_fail_unknown_unit_string.jsonc",
+      "passed": true,
+      "expected": "config_error",
+      "outcome": "config_error",
+      "elapsed_s": 0.185,
+      "checks": []
+    },
+    {
+      "name": "65_units_imperial_alternate_branches",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\65_units_imperial_alternate_branches.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.841,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "66_solver_tight_tolerances",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\66_solver_tight_tolerances.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 9.141,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "67_solver_loose_tolerances",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\67_solver_loose_tolerances.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.845,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "68_solver_bdf_method",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\68_solver_bdf_method.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.922,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "69_solver_large_max_step",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\69_solver_large_max_step.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 2.697,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "70_warn_tight_fuel_port",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\70_warn_tight_fuel_port.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.738,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        }
+      ]
+    },
+    {
+      "name": "71_warn_high_ullage",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\71_warn_high_ullage.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.465,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "72_warn_low_regression_exponent",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\72_warn_low_regression_exponent.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.154,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "73_warn_high_regression_exponent",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\73_warn_high_regression_exponent.jsonc",
+      "passed": true,
+      "expected": "engine_abort",
+      "outcome": "engine_abort",
+      "elapsed_s": 2.414,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "74_warn_several_at_once",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\74_warn_several_at_once.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.436,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        }
+      ]
+    },
+    {
+      "name": "75_trajectory_vertical_launch",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\75_trajectory_vertical_launch.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.671,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "76_trajectory_steep_off_vertical",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\76_trajectory_steep_off_vertical.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.525,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "77_trajectory_very_high_drag",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\77_trajectory_very_high_drag.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 5.09,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "78_trajectory_low_drag_light_vehicle",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\78_trajectory_low_drag_light_vehicle.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 6.267,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "79_trajectory_tiny_drogue_fast_descent",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\79_trajectory_tiny_drogue_fast_descent.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.842,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "no_nans_in",
+          "passed": true,
+          "message": "clean"
+        }
+      ]
+    },
+    {
+      "name": "80_ullage_volume_fraction_input",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\80_ullage_volume_fraction_input.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.527,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        }
+      ]
+    },
+    {
+      "name": "81_ullage_legacy_key",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\81_ullage_legacy_key.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.469,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        }
+      ]
+    },
+    {
+      "name": "82_fail_cv1_ullage_factor_and_volume_fraction",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\82_fail_cv1_ullage_factor_and_volume_fraction.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.214,
+      "checks": []
+    },
+    {
+      "name": "83_fail_cv1_ullage_volume_fraction_one",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\83_fail_cv1_ullage_volume_fraction_one.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.193,
+      "checks": []
+    },
+    {
+      "name": "84_fail_cv1_legacy_and_new_ullage_key",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\84_fail_cv1_legacy_and_new_ullage_key.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.117,
+      "checks": []
+    },
+    {
+      "name": "85_fail_cv1_ullage_factor_zero",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\85_fail_cv1_ullage_factor_zero.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.199,
+      "checks": []
+    },
+    {
+      "name": "86_fail_cv1_ullage_volume_fraction_zero",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\86_fail_cv1_ullage_volume_fraction_zero.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.197,
+      "checks": []
+    },
+    {
+      "name": "87_n2o_perry_table",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\87_n2o_perry_table.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 5.865,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "mass 8.1e-07, energy 1.5e-06, volume 3.1e-16"
+        }
+      ]
+    },
+    {
+      "name": "88_tank_conservation_and_outputs",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\88_tank_conservation_and_outputs.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 3.961,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "mass 1.2e-06, energy 1.4e-06, volume 3.1e-16, entropy 1.1e-06, isentrope 1.9e-07"
+        }
+      ]
+    },
+    {
+      "name": "89_fail_unknown_n2o_table",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\89_fail_unknown_n2o_table.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.153,
+      "checks": []
+    },
+    {
+      "name": "90_fail_tank_temperature_above_table",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\90_fail_tank_temperature_above_table.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.213,
+      "checks": []
+    },
+    {
+      "name": "91_nhne_injector_feed_loss_fraction",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\91_nhne_injector_feed_loss_fraction.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 8.699,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "mass 1.5e-06, energy 1.2e-06, volume 3.1e-16, entropy 1.1e-06, isentrope 1.1e-06"
+        }
+      ]
+    },
+    {
+      "name": "92_smoothstep_valve",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\92_smoothstep_valve.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.69,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "93_spi_feed_loss_fraction",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\93_spi_feed_loss_fraction.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.94,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        },
+        {
+          "name": "custom_check",
+          "passed": true,
+          "message": "mass 2.2e-06, energy 1.6e-06, volume 3.1e-16, entropy 1.4e-06, isentrope 5.6e-07"
+        }
+      ]
+    },
+    {
+      "name": "94_joel_polytropic_tank",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\94_joel_polytropic_tank.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.241,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "reaches_phases",
+          "passed": true,
+          "message": "all reached"
+        },
+        {
+          "name": "json_path_exists",
+          "passed": true,
+          "message": "all present"
+        },
+        {
+          "name": "value_equals",
+          "passed": true,
+          "message": "all equal"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    },
+    {
+      "name": "95_fail_cv3_both_feed_losses",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\95_fail_cv3_both_feed_losses.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.223,
+      "checks": []
+    },
+    {
+      "name": "96_fail_cv3_feed_loss_fraction_one",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\96_fail_cv3_feed_loss_fraction_one.jsonc",
+      "passed": true,
+      "expected": "validation_error",
+      "outcome": "validation_error",
+      "elapsed_s": 0.201,
+      "checks": []
+    },
+    {
+      "name": "97_nozzle_default_divergence",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\97_nozzle_default_divergence.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.028,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        }
+      ]
+    },
+    {
+      "name": "98_nozzle_divergence_length",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\98_nozzle_divergence_length.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 5.618,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        }
+      ]
+    },
+    {
+      "name": "99_nozzle_efficiency",
+      "kind": "unsteady",
+      "config_path": "C:\\Users\\leoam\\Documents\\Mostly VS Code\\Git Files\\MRT-Steady-Unsteady\\tests\\unsteady_configs\\99_nozzle_efficiency.jsonc",
+      "passed": true,
+      "expected": "success",
+      "outcome": "success",
+      "elapsed_s": 4.765,
+      "checks": [
+        {
+          "name": "files_exist",
+          "passed": true,
+          "message": "all 1 present"
+        },
+        {
+          "name": "value_within",
+          "passed": true,
+          "message": "all within tolerance"
+        },
+        {
+          "name": "value_between",
+          "passed": true,
+          "message": "all in range"
+        }
+      ]
+    }
+  ]
+}

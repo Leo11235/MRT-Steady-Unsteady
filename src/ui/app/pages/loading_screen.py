@@ -43,7 +43,7 @@ from src.ui.app.widgets.loading_bar import RocketLoadingBar
 # Phase markers the backend prints. phase_runner emits them upper-cased
 # ("--- PHASE_2 ---"), so this has to be case-insensitive; a [Pp]hase pattern
 # silently matches nothing against the real output.
-_PHASE_RE = re.compile(r"\bphase[_\s]*([0-9]+[a-c]?)\b", re.IGNORECASE)
+_PHASE_RE = re.compile(r"\bphase[_\s]*([0-9]+)\b", re.IGNORECASE)
 
 
 # =============================================================================
@@ -406,9 +406,9 @@ class LoadingScreen(ctk.CTkFrame):
         # often spans a transition and the newest one is what's current.
         found = _PHASE_RE.findall(text)
         if found:
-            # Normalise the sub-phase letter: the backend shouts "PHASE_4A"
-            # but the phase is written phase_4a everywhere else.
-            latest = found[-1].lower()
+            # v1.6.3: phases are plain numbers 1 to 8 (no more 4a/4c), so no
+            # sub-phase letter to normalise
+            latest = found[-1]
             if latest != self._phase:
                 self._phase = latest
                 self._refresh_elapsed()

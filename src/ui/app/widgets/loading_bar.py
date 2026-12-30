@@ -120,13 +120,13 @@ class RocketLoadingBar(ctk.CTkFrame):
         # when the canvas resizes.
         self._stars = self._generate_stars(count=80)
 
-        self._canvas = tk.Canvas(
+        self._bar_canvas = tk.Canvas(
             self,
             width=self._cw, height=self._ch,
             bg=self.SKY_COLOR,
             highlightthickness=0, borderwidth=0,
         )
-        self._canvas.pack(fill="both", expand=True)
+        self._bar_canvas.pack(fill="both", expand=True)
 
         # Re-render when our allocated size changes.  We watch our own
         # <Configure> rather than the canvas's so we react to the parent's
@@ -145,7 +145,7 @@ class RocketLoadingBar(ctk.CTkFrame):
         if new_w == self._cw:
             return
         self._cw = new_w
-        self._canvas.configure(width=self._cw)
+        self._bar_canvas.configure(width=self._cw)
         self._render_static()
         self._render_rocket()
 
@@ -228,9 +228,9 @@ class RocketLoadingBar(ctk.CTkFrame):
         return stars
 
     def _render_static(self) -> None:
-        self._canvas.delete("static")
+        self._bar_canvas.delete("static")
         # full-canvas sky
-        self._canvas.create_rectangle(
+        self._bar_canvas.create_rectangle(
             0, 0, self._cw, self._ch,
             fill=self.SKY_COLOR, outline="", tags="static",
         )
@@ -238,7 +238,7 @@ class RocketLoadingBar(ctk.CTkFrame):
         moon_r = 8
         moon_x = self._cw - 28
         moon_y = 22
-        self._canvas.create_oval(
+        self._bar_canvas.create_oval(
             moon_x - moon_r, moon_y - moon_r,
             moon_x + moon_r, moon_y + moon_r,
             fill="#f1ecc7", outline="", tags="static",
@@ -247,13 +247,13 @@ class RocketLoadingBar(ctk.CTkFrame):
         for (nx, ny, color) in self._stars:
             x = int(nx * self._cw)
             y = int(ny * self._ch)
-            self._canvas.create_rectangle(
+            self._bar_canvas.create_rectangle(
                 x, y, x + 2, y + 2,
                 fill=color, outline="", tags="static",
             )
 
     def _render_rocket(self) -> None:
-        self._canvas.delete("dynamic")
+        self._bar_canvas.delete("dynamic")
 
         # The rocket's left edge sweeps from 0 to (W - rocket_w) as progress
         # goes from 0 to 1.  We clamp so the rocket stays fully on-screen.
@@ -267,7 +267,7 @@ class RocketLoadingBar(ctk.CTkFrame):
 
         # 1) the unrevealed cover rectangle to the right of the boundary
         if cover_left < self._cw:
-            self._canvas.create_rectangle(
+            self._bar_canvas.create_rectangle(
                 cover_left, 0, self._cw, self._ch,
                 fill=self.COVER_COLOR, outline="", tags="dynamic",
             )
@@ -288,14 +288,14 @@ class RocketLoadingBar(ctk.CTkFrame):
                 # flame jitter on the leftmost columns (the trailing flame)
                 if ch in ("O", "Y") and self._running:
                     x0 -= flicker
-                self._canvas.create_rectangle(
+                self._bar_canvas.create_rectangle(
                     x0, y0, x0 + self._px, y0 + self._px,
                     fill=color, outline="", tags="dynamic",
                 )
 
         # 4) green check on the right edge when done
         if self._stopped_done:
-            self._canvas.create_text(
+            self._bar_canvas.create_text(
                 self._cw - 12, self._ch // 2,
                 text="✓", fill="#5eead4",
                 font=("TkDefaultFont", 14, "bold"),

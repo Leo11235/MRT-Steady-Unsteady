@@ -1,22 +1,17 @@
-// 59_terminal_apogee_abort_probe
-// Group: terminal states
+// 123_fail_leo_without_valve_time_constant
+// Group: overall physics model (v1.6.7)
 // Forked from 00_baseline.jsonc. Only the fields named in the description differ.
 {
     "config": {
         "metadata": {
-            "simulation_type": "unsteady_test",
-            "simulation_name": "Terminal apogee abort probe",
-            "simulation_description": "PROBE, retuned. At 800 kg the vehicle still flew a nominal profile into coast, so apogee happened after burnout rather than during it. Peak thrust is about 9600 N, so 950 kg puts pad thrust-to-weight just above 1 and the rocket should still be climbing feebly when thrust decays below weight. event_apogee_abort exists, prints, and has never been triggered by any test. If this also flies, apogee_abort may be unreachable in practice the way phase_4c turned out to be.",
-            "expected_output": "engine_abort",
-            "warnings": true,
-            "save_to_pdf": false,
-            "save_to_png": false,
-            "checks": {
-                "files_exist": ["sim_data.json"],
-                "value_equals": {
-                    "metadata.terminal_state": "apogee_abort"
-                }
-            }
+            "simulation_type": "unsteady_test", // can be "steady", "unsteady", "steady_test", "unsteady_test"
+            "simulation_name": "Two-phase equilibrium without a valve time constant", // str, optional
+            "simulation_description": "physics_model two_phase_equilibrium while the valve block (sigmoid) has no valve time constant: it uses the smoothstep valve, which needs one, and the error says so. Expected: validation_error.", // a brief description of the simulation, eg what is being tried for the rocket if it is a regular config or what is being tested+expected output if it is a test config
+            "expected_output": "validation_error", // test configs only; see EXPECTED_OUTPUTS in backend_tests_helpers.py
+            "warnings": true, // true or false; whether to include warnings in the final report
+            "save_to_pdf": false, // whether to save all output plots to a pdf file
+            "save_to_png": false, // whether to save all output plots as a png
+            "checks": {}
         },
         "rocket_inputs": {
             "CV1_tank": {
@@ -24,14 +19,18 @@
                 "tank_internal_diameter": [0.2, "m"],
                 "tank_temperature": [298.15, "K"],
                 "tank_oxidizer_mass": [15.5, "kg"],
-                "tank_ullage_fraction": [0.1, "."],
+                    // tank: one of the following:
+                "tank_ullage_factor": [0.1, "."], // vapor volume / liquid volume
+                    // or:
+                "tank_ullage_volume_fraction": [null, "."], // vapor volume / tank volume
+                    // or:
                 "tank_internal_length": [null, "m"]
             },
             "CV2_valve": {
                 "model": "sigmoid",
-                "valve_time_constant": [0.1, "s"],
-                "sigmoid_half_time": [0.05, "s"],
-                "sigmoid_steepness": [10.0, "."]
+                "valve_time_constant": [null, "s"], // how quickly the valve opens; only used for "linear" model
+                "sigmoid_half_time": [0.05, "s"], // time at which the valve is 50% open
+                "sigmoid_steepness": [10.0, "."] // how steep the opening curve is around the 50% open mark
             },
             "CV3_injector": {
                 "model": "SPI",
@@ -49,10 +48,12 @@
                 "chamber_regression_rate_exponent": [0.555, "."],
                 "chamber_cstar_efficiency": [1.0, "."],
                 "pre_chamber_diameter": [0.2, "m"],
-                "pre_chamber_length": [0.031831, "m"],
+                "pre_chamber_length": [0.0318310, "m"],
                 "post_chamber_diameter": [0.2, "m"],
-                "post_chamber_length": [0.0477465, "m"],
+                "post_chamber_length": [0.0477465, "m"], 
+                    // chamber: one of the following:
                 "chamber_fuel_mass": [6.0, "kg"],
+                    // or:
                 "chamber_fuel_internal_diameter": [null, "m"]
             },
             "CV5_nozzle": {
@@ -62,7 +63,7 @@
             },
             "CV6_trajectory": {
                 "model": "2dof",
-                "rocket_dry_mass": [950.0, "kg"],
+                "rocket_dry_mass": [45.0, "kg"],
                 "rocket_drag_coefficient": [0.64, "."],
                 "rocket_outer_diameter": [0.20186, "m"],
                 "rocket_launch_angle": [6.0, "deg"],
@@ -70,10 +71,12 @@
                 "drogue_parachute_diameter": [0.59711, "m"],
                 "main_parachute_deployment_altitude_agl": [450.0, "m"],
                 "main_parachute_drag_coefficient": [1.5, "."],
-                "main_parachute_diameter": [3.4999, "m"],
+                "main_parachute_diameter": [3.4999, "m"], 
                 "launch_site_altitude_asl": [300.0, "m"]
             }
         }
     },
-    "simulation_settings_override": {}
+    "simulation_settings_override": {
+        "physics_model": "two_phase_equilibrium"
+    }
 }

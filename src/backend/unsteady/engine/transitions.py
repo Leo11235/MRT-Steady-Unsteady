@@ -1,258 +1,155 @@
 """
-Contains all event triggers and their corresponding transition handlers for the unsteady simulation, organized by phase
+Contains all event triggers and their corresponding transition handlers for the unsteady simulation, organized by phase.
+
+Each event is a function of (t, y, ...) that solve_ivp watches for a zero crossing. A terminal event's handler gets the state at the crossing and returns (state, next phase, metadata to carry into the next phase). 
+
+Leaving the launch rail (the only non-terminal event) has a handler that returns what to record; the integrator carries on.
 """
 
 from src.backend.unsteady.engine.objects import StateVector
-from src.backend.unsteady.physics.N2O_properties.N2O_properties import get_N2O_property
-from src.backend.unsteady.physics.atmosphere.atmosphere import get_atmosphere_properties
+from src.backend.unsteady.engine.rhs import evaluate
+from src.backend.unsteady.physics.CVs.CV1_tank import BLEND_START, liquid_share_of_load
+from src.backend.unsteady.physics.atmosphere.atmosphere import ambient
+from src.backend.unsteady.physics.CVs.CV6_trajectory import rail_travel
 
-# HELPER FUNCTIONS
-def _get_n_l_thresh(rocket_inputs, constants):
-    m_ox_0 = rocket_inputs.get("tank_oxidizer_mass", 0.0)
-    W_o = constants.get("nitrous_oxide_molar_mass", 0.044013)
-    n_l0 = m_ox_0 / W_o
-    return rocket_inputs.get("n_l_thresh_mol", 0.005 * n_l0)
+QUENCH_LIMIT = 0.5 # a fuel burnout while the blend weight is at or below this floods the chamber with liquid
 
-# threshold below which the tank is considered empty
-def _get_eps_n_ox(rocket_inputs, constants):
-    W_o = constants.get("nitrous_oxide_molar_mass", 0.044013)
-    n_ox_0 = rocket_inputs.get("tank_oxidizer_mass", 0.0) / W_o
-    return rocket_inputs.get("epsilons", {}).get("n_ox_mol", 0.005 * n_ox_0)
+
+# HELPERS
+def _live(t, y, rocket_inputs, cv_funcs, constants, phase_metadata) -> dict:
+    """every derived value at (t, y), exactly as the integrator sees it"""
+    return evaluate(t, StateVector.unpack(y), rocket_inputs, cv_funcs, constants, phase_metadata)[1]
 
 def _capture_burnout_metadata(current_time, live):
-    """Utility to freeze the thermodynamics at the moment of engine burnout/abort"""
+    """freeze the chamber gas and the feed temperature at the moment the engine stops burning"""
     return {
         "t_burnout": current_time,
         "T_c_burnout": live.get("T_c", 3000.0),
         "W_c_burnout": live.get("W_c", 0.025),
-        "gamma_burnout": live.get("gamma", 1.15)
+        "gamma_f_burnout": live.get("gamma_f", 1.2),
+        "T_feed_burnout": live.get("T_T", 290.0),
     }
 
-def event_apogee_abort(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
-    launch_asl = rocket_inputs.get("launch_site_altitude_asl", 0.0)
-    
-    # apogee can only happen if the rocket has taken off
-    if state["sy_R"] < launch_asl + 1.0:
-        return 1.0 # dummy; ensures the event is ignored if on the pad
-    return state["vy_R"]
-event_apogee_abort.terminal = True
-event_apogee_abort.direction = -1
-
-def transition_apogee_abort(state, rocket_inputs, current_time, live):
-    # Aborts the simulation if apogee is reached while the engine is still supposed to be firing
-    return state, "terminal_apogee_abort", {}
+def _launched(state, rocket_inputs) -> bool:
+    return state["sy_R"] >= rocket_inputs.get("launch_site_altitude_asl", 0.0) + 1.0
 
 
 # ========================================================
-# ======================= PHASE 1 ========================
+# =================== ENGINE PHASES ======================
 # ========================================================
 
-def event_fuel_burnout_during_ignition(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
-    return rocket_inputs["chamber_fuel_external_radius"] - state["r_f"]
-event_fuel_burnout_during_ignition.terminal = True
-event_fuel_burnout_during_ignition.direction = -1
-def transition_fuel_burnout_during_ignition(state, rocket_inputs, current_time, live):
+# the grain's whole web is gone
+def event_fuel_burnout(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
+    return rocket_inputs["chamber_fuel_external_radius"] - StateVector.unpack(y)["r_f"]
+event_fuel_burnout.terminal = True
+event_fuel_burnout.direction = -1
+def transition_fuel_burnout(state, rocket_inputs, current_time, live):
     state["r_f"] = rocket_inputs["chamber_fuel_external_radius"]
-    state["T_C"] = live.get("T_c", 3000.0)
-    return state, "terminal_liquid_quench", _capture_burnout_metadata(current_time, live)
+    # the outlet still draws mostly liquid: raw liquid oxidizer floods a chamber with no fuel, which the model doesn't cover.
+    if live.get("chi", 1.0) <= QUENCH_LIMIT:
+        return state, "terminal_liquid_quench", _capture_burnout_metadata(current_time, live)
+    return state, "phase_5", _capture_burnout_metadata(current_time, live)
 
-def event_liquid_depleted_during_ignition(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
-    return state["n_l"] - _get_n_l_thresh(rocket_inputs, constants)
-event_liquid_depleted_during_ignition.terminal = True
-event_liquid_depleted_during_ignition.direction = -1
-def transition_liquid_depleted_during_ignition(state, rocket_inputs, current_time, live):
-    state["n_v"] += state["n_l"]
-    state["n_l"] = 0.0
+# the liquid level reaches the outlet: the blend weight leaves 0
+def event_blend_start(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
+    n_l = _live(t, y, rocket_inputs, cv_funcs, constants, phase_metadata)["n_l"]
+    return liquid_share_of_load(n_l, rocket_inputs, constants) - BLEND_START
+event_blend_start.terminal = True
+event_blend_start.direction = -1
+def transition_blend_start(state, rocket_inputs, current_time, live):
     return state, "phase_3", {}
+
+# the outflow is essentially all mixture; each tank model says when through its "vapor_switch" (v1.6.4)
+def event_blend_complete(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
+    return _live(t, y, rocket_inputs, cv_funcs, constants, phase_metadata)["vapor_switch"]
+event_blend_complete.terminal = True
+event_blend_complete.direction = 1
+def transition_blend_complete(state, rocket_inputs, current_time, live):
+    vapor_start = {"vapor_start_T": live["T_T"], "vapor_start_n": state["n_T"], "vapor_start_p": live["p_T"]}
+    return state, "phase_4", {"frozen_inputs": vapor_start}
 
 def event_ignition_pressure_reached(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
     state = StateVector.unpack(y)
-    p_amb = get_atmosphere_properties(state["sy_R"])["p_amb"]
+    p_amb = ambient(state["sy_R"], rocket_inputs)["p_amb"]
     return (p_amb + rocket_inputs.get("ignition_delta_p", 500000.0)) - state["p_C"]
 event_ignition_pressure_reached.terminal = True
 event_ignition_pressure_reached.direction = -1
 def transition_ignition_pressure_reached(state, rocket_inputs, current_time, live):
     return state, "phase_2", {}
 
-
-# ========================================================
-# ======================= PHASE 2 ========================
-# ========================================================
-
-def event_fuel_burnout_during_liquid_blowdown(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
-    return rocket_inputs["chamber_fuel_external_radius"] - state["r_f"]
-event_fuel_burnout_during_liquid_blowdown.terminal = True
-event_fuel_burnout_during_liquid_blowdown.direction = -1
-def transition_fuel_burnout_during_liquid_blowdown(state, rocket_inputs, current_time, live):
-    state["r_f"] = rocket_inputs["chamber_fuel_external_radius"]
-    return state, "terminal_liquid_quench", _capture_burnout_metadata(current_time, live)
-
-# no longer used
-# tests n_v + n_l, but event_liquid_oxidizer_depleted fires first on a relative threshold
-# def event_oxidizer_depleted_during_liquid_blowdown(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-#     state = StateVector.unpack(y)
-#     return (state["n_v"] + state["n_l"]) - _get_eps_n_ox(rocket_inputs, constants)
-# event_oxidizer_depleted_during_liquid_blowdown.terminal = True
-# event_oxidizer_depleted_during_liquid_blowdown.direction = -1
-# def transition_oxidizer_depleted_during_liquid_blowdown(state, rocket_inputs, current_time, live):
-#     state["n_v"] = 0.0
-#     state["n_l"] = 0.0
-#     state["T_C"] = live.get("T_c", 3000.0)
-#     return state, "phase_4c", _capture_burnout_metadata(current_time, live)
-
-def event_liquid_oxidizer_depleted(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
-    return state["n_l"] - _get_n_l_thresh(rocket_inputs, constants)
-event_liquid_oxidizer_depleted.terminal = True
-event_liquid_oxidizer_depleted.direction = -1
-def transition_liquid_depleted(state, rocket_inputs, current_time, live):
-    state["n_v"] += state["n_l"]
-    state["n_l"] = 0.0
-    return state, "phase_3", {}
-
-
-# ========================================================
-# ======================= PHASE 3 ========================
-# ========================================================
-
-# also called in phase 2
-# rocket has very little thrust to weight ratio
+# thrust too small a share of the weight to matter
+# vapor blowdown decays asymptotically, so there is always some thrust left; better to cut it off than wasting half the simulation time finding 10 N*s of impulse
 def event_thrust_below_floor(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
     k = rocket_inputs.get("min_thrust_to_weight", 0.02)
-    nozzle_fn = cv_funcs.get("CV5_nozzle")
-    if k <= 0.0 or nozzle_fn is None:
+    if k <= 0.0:
         return 1.0
-    # identical expression to the one in CV6_trajectory
-    W_o = constants["nitrous_oxide_molar_mass"]
-    m_total = (rocket_inputs["rocket_dry_mass"] + (state["n_l"] + state["n_v"]) * W_o + state["m_o"] + state["m_f"])
-    weight = m_total * constants["sea_level_gravity"]
-    live = dict(get_atmosphere_properties(state["sy_R"]))
-    return nozzle_fn(t, state, rocket_inputs, live, constants)["F_thrust"] - k * weight
+    live = _live(t, y, rocket_inputs, cv_funcs, constants, phase_metadata)
+    return live["F_thrust"] - k * live["m_R"] * constants["sea_level_gravity"]
 event_thrust_below_floor.terminal = True
 event_thrust_below_floor.direction = -1
 def transition_thrust_below_floor(state, rocket_inputs, current_time, live):
-    # n_l is deliberately left alone
-    state["T_C"] = live.get("T_c", 3000.0)
-    return state, "phase_5", _capture_burnout_metadata(current_time, live)  # engine is done, skip the purge
+    return state, "phase_6", _capture_burnout_metadata(current_time, live) # engine is done, skip the purge
 
-
-# fuel cell burns out while tank still contains gas --> to go phase 4a
-def event_fuel_burnout_during_gaseous_blowdown(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
+# the chamber has bled down to near ambient: the burn (or the purge) is over
+def event_chamber_near_ambient(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
     state = StateVector.unpack(y)
-    return rocket_inputs["chamber_fuel_external_radius"] - state["r_f"]
-event_fuel_burnout_during_gaseous_blowdown.terminal = True
-event_fuel_burnout_during_gaseous_blowdown.direction = -1
-def transition_fuel_burnout_during_gaseous_blowdown(state, rocket_inputs, current_time, live):
-    state["r_f"] = rocket_inputs["chamber_fuel_external_radius"]
-    state["T_C"] = live.get("T_c", 3000.0)
-    return state, "phase_4a", _capture_burnout_metadata(current_time, live)
+    p_amb = ambient(state["sy_R"], rocket_inputs)["p_amb"]
+    return state["p_C"] - rocket_inputs.get("k_amb", 1.05) * p_amb
+event_chamber_near_ambient.terminal = True
+event_chamber_near_ambient.direction = -1
+def transition_chamber_near_ambient(state, rocket_inputs, current_time, live):
+    return state, "phase_6", _capture_burnout_metadata(current_time, live)
 
-# combustion stalls (tank gas runs out before chamber fuel) --> go to phase 5
-def event_chamber_near_ambient_during_gaseous_blowdown(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
-    k_amb = rocket_inputs.get("k_amb", 1.05)
-    p_amb = get_atmosphere_properties(state["sy_R"])["p_amb"]
-    return state["p_C"] - (k_amb * p_amb)
-event_chamber_near_ambient_during_gaseous_blowdown.terminal = True
-event_chamber_near_ambient_during_gaseous_blowdown.direction = -1
-def transition_chamber_near_ambient_during_gaseous_blowdown(state, rocket_inputs, current_time, live):
-    state["n_l"] = 0.0 
-    state["T_C"] = live.get("T_c", 3000.0)
-    return state, "phase_5", _capture_burnout_metadata(current_time, live) # bypass phase 4 if the feed stalls
+# rocket fell back below the pad while the engine was firing
+def event_ground_impact(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
+    return StateVector.unpack(y)["sy_R"] - rocket_inputs["launch_site_altitude_asl"] + 0.01
+event_ground_impact.terminal = True
+event_ground_impact.direction = -1
+def transition_ground_impact(state, rocket_inputs, current_time, live):
+    return state, "terminal_ground_impact", {}
 
-# no longer used
-# in case the tank gas runs out before chamber fuel but the combustion still hasn't stalled --> phase 4c
-# def event_oxidizer_depleted_during_gaseous_blowdown(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-#     state = StateVector.unpack(y)
-#     return state["n_v"] - _get_eps_n_ox(rocket_inputs, constants)
-# event_oxidizer_depleted_during_gaseous_blowdown.terminal = True
-# event_oxidizer_depleted_during_gaseous_blowdown.direction = -1
-# def transition_oxidizer_depleted_during_gaseous_blowdown(state, rocket_inputs, current_time, live):
-#     state["n_v"] = 0.0
-#     state["T_C"] = live.get("T_c", 3000.0)
-#     return state, "phase_4c", _capture_burnout_metadata(current_time, live)
-
-# ========================================================
-# =================== PHASE 4a & 4c ======================
-# ========================================================
-def event_chamber_near_ambient_after_burnout(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
-    p_amb = get_atmosphere_properties(state["sy_R"])["p_amb"]
-    return state["p_C"] - (rocket_inputs.get("k_amb", 1.05) * p_amb)
-event_chamber_near_ambient_after_burnout.terminal = True
-event_chamber_near_ambient_after_burnout.direction = -1
-def transition_chamber_near_ambient_after_burnout(state, rocket_inputs, current_time, live):
-    return state, "phase_5", {}
-
-# Note: we reuse event_apogee_reached from Phase 5 to jump straight to Phase 6  if apogee happens during the engine shutdown bleed.
+# the rocket leaves the launch rail
+def event_rail_departure(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
+    if rocket_inputs.get("rail_guided_length") is None: # static fire: no rail
+        return -1.0
+    return rail_travel(StateVector.unpack(y), rocket_inputs) - rocket_inputs["rail_guided_length"]
+event_rail_departure.terminal = False
+event_rail_departure.direction = 1
+def record_rail_departure(state, rocket_inputs, current_time, live):
+    return {"rail_departure_time": current_time, "rail_departure_speed": (state["vx_R"]**2 + state["vy_R"]**2) ** 0.5}
 
 
 # ========================================================
-# ======================= PHASE 5 ========================
+# ================== FLIGHT PHASES =======================
 # ========================================================
-
-def event_landing_before_apogee(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
-    return state["sy_R"] - rocket_inputs["launch_site_altitude_asl"]
-event_landing_before_apogee.terminal = True
-event_landing_before_apogee.direction = -1
-def transition_landing_before_apogee(state, rocket_inputs, current_time, live):
-    state["sy_R"] = rocket_inputs["launch_site_altitude_asl"]
-    return state, "terminal_success_landed", {}
 
 def event_apogee_reached(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
     state = StateVector.unpack(y)
-    launch_asl = rocket_inputs.get("launch_site_altitude_asl", 0.0)
-    # apogee can only happen if the rocket has taken off
-    if state["sy_R"] < launch_asl + 1.0:
-        return 1.0 # dummy; ensures the event is ignored if on the pad
-    return state["vy_R"]
+    return state["vy_R"] if _launched(state, rocket_inputs) else 1.0 # ignored on the pad
 event_apogee_reached.terminal = True
 event_apogee_reached.direction = -1
+def _main_deploy_asl(rocket_inputs) -> float:
+    return rocket_inputs.get("launch_site_altitude_asl", 0.0) + rocket_inputs.get("main_parachute_deployment_altitude_agl", 450.0)
+
 def transition_apogee_reached(state, rocket_inputs, current_time, live):
-    return state, "phase_6", {}
-
-
-# ========================================================
-# ======================= PHASE 6 ========================
-# ========================================================
-
-def event_landing_before_main_deploy(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
-    return state["sy_R"] - rocket_inputs["launch_site_altitude_asl"]
-event_landing_before_main_deploy.terminal = True
-event_landing_before_main_deploy.direction = -1
-def transition_landing_before_main_deploy(state, rocket_inputs, current_time, live):
-    state["sy_R"] = rocket_inputs["launch_site_altitude_asl"]
-    return state, "terminal_success_landed", {}
+    # an apogee at or below the main's deployment altitude opens the main there
+    if state["sy_R"] <= _main_deploy_asl(rocket_inputs):
+        return state, "phase_8", {}
+    return state, "phase_7", {}
 
 def event_main_deployment_altitude_reached_descending(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
     state = StateVector.unpack(y)
-    launch_asl = rocket_inputs.get("launch_site_altitude_asl", 0.0)
-    deploy_agl = rocket_inputs.get("main_parachute_deployment_altitude_agl", 450.0)
-    target_deploy_asl = launch_asl + deploy_agl
-    return state["sy_R"] - target_deploy_asl
+    return state["sy_R"] - _main_deploy_asl(rocket_inputs)
 event_main_deployment_altitude_reached_descending.terminal = True
 event_main_deployment_altitude_reached_descending.direction = -1
 def transition_main_deployment_altitude_reached_descending(state, rocket_inputs, current_time, live):
-    return state, "phase_7", {}
+    return state, "phase_8", {}
 
-
-# ========================================================
-# ======================= PHASE 7 ========================
-# ========================================================
-
-def event_landing_reached(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
-    state = StateVector.unpack(y)
-    return state["sy_R"] - rocket_inputs["launch_site_altitude_asl"]
-event_landing_reached.terminal = True
-event_landing_reached.direction = -1
-def transition_landing_reached(state, rocket_inputs, current_time, live):
+def event_landing(t, y, rocket_inputs, cv_funcs, constants, phase_metadata):
+    return StateVector.unpack(y)["sy_R"] - rocket_inputs["launch_site_altitude_asl"]
+event_landing.terminal = True
+event_landing.direction = -1
+def transition_landing(state, rocket_inputs, current_time, live):
     state["sy_R"] = rocket_inputs["launch_site_altitude_asl"]
     return state, "terminal_success_landed", {}
 
@@ -260,63 +157,33 @@ def transition_landing_reached(state, rocket_inputs, current_time, live):
 # ========================================================
 # ====================== REGISTRY ========================
 # ========================================================
+# (event, handler) pairs watched in each phase
+RAIL = (event_rail_departure, record_rail_departure) # watched until the rocket can no longer be on the rail
+GROUND = (event_ground_impact, transition_ground_impact) # while the engine fires
+APOGEE = (event_apogee_reached, transition_apogee_reached)
 TRANSITION_REGISTRY = {
-    "phase_1": {
-        "events": [event_fuel_burnout_during_ignition, 
-                   event_liquid_depleted_during_ignition, 
-                   event_ignition_pressure_reached, 
-                   event_apogee_abort],
-        "handlers": [transition_fuel_burnout_during_ignition, 
-                     transition_liquid_depleted_during_ignition, 
-                     transition_ignition_pressure_reached, 
-                     transition_apogee_abort]
-    },
-    "phase_2": {
-        "events": [event_fuel_burnout_during_liquid_blowdown, 
-                   #event_oxidizer_depleted_during_liquid_blowdown, 
-                   event_liquid_oxidizer_depleted, 
-                   event_apogee_abort, 
-                   event_thrust_below_floor],
-        "handlers": [transition_fuel_burnout_during_liquid_blowdown, 
-                     #transition_oxidizer_depleted_during_liquid_blowdown, 
-                     transition_liquid_depleted, 
-                     transition_apogee_abort, 
-                     transition_thrust_below_floor]
-    },
-    "phase_3": {
-        "events": [event_fuel_burnout_during_gaseous_blowdown, 
-                   event_chamber_near_ambient_during_gaseous_blowdown, 
-                   #event_oxidizer_depleted_during_gaseous_blowdown, 
-                   event_apogee_abort, 
-                   event_thrust_below_floor],
-        "handlers": [transition_fuel_burnout_during_gaseous_blowdown, 
-                     transition_chamber_near_ambient_during_gaseous_blowdown, 
-                     #transition_oxidizer_depleted_during_gaseous_blowdown, 
-                     transition_apogee_abort, 
-                     transition_thrust_below_floor]
-    },
-    "phase_4a": {
-        "events": [event_chamber_near_ambient_after_burnout, event_apogee_reached],
-        "handlers": [transition_chamber_near_ambient_after_burnout, transition_apogee_reached]
-    },
-    "phase_4c": {
-        "events": [event_chamber_near_ambient_after_burnout, event_apogee_reached],
-        "handlers": [transition_chamber_near_ambient_after_burnout, transition_apogee_reached]
-    },
-    "phase_5": {
-        "events": [event_landing_before_apogee, event_apogee_reached],
-        "handlers": [transition_landing_before_apogee, transition_apogee_reached]
-    },
-    "phase_6": {
-        "events": [event_landing_before_main_deploy, 
-                   event_main_deployment_altitude_reached_descending],
-        "handlers": [transition_landing_before_main_deploy, 
-                     transition_main_deployment_altitude_reached_descending]
-    },
-    "phase_7": {
-        "events": [event_landing_reached],
-        "handlers": [transition_landing_reached]
-    }
+    "phase_1": [(event_fuel_burnout, transition_fuel_burnout), # the outlet still draws liquid, so this is a quench
+                (event_blend_start, transition_blend_start),
+                (event_ignition_pressure_reached, transition_ignition_pressure_reached),
+                APOGEE, RAIL, GROUND],
+    "phase_2": [(event_fuel_burnout, transition_fuel_burnout), # quench
+                (event_blend_start, transition_blend_start),
+                APOGEE,
+                (event_thrust_below_floor, transition_thrust_below_floor), RAIL, GROUND],
+    "phase_3": [(event_fuel_burnout, transition_fuel_burnout), # quench or purge, depending on how far the blend has got
+                (event_blend_complete, transition_blend_complete),
+                (event_chamber_near_ambient, transition_chamber_near_ambient),
+                APOGEE,
+                (event_thrust_below_floor, transition_thrust_below_floor), RAIL, GROUND],
+    "phase_4": [(event_fuel_burnout, transition_fuel_burnout), # purge
+                (event_chamber_near_ambient, transition_chamber_near_ambient),
+                APOGEE,
+                (event_thrust_below_floor, transition_thrust_below_floor), RAIL, GROUND],
+    "phase_5": [(event_chamber_near_ambient, transition_chamber_near_ambient), APOGEE, RAIL, GROUND],
+    "phase_6": [(event_landing, transition_landing), APOGEE, RAIL],
+    "phase_7": [(event_landing, transition_landing),
+                (event_main_deployment_altitude_reached_descending, transition_main_deployment_altitude_reached_descending)],
+    "phase_8": [(event_landing, transition_landing)],
 }
 
 
@@ -342,25 +209,39 @@ TERMINAL_STATES = {
         "message": "Rocket completed the full flight and landed.",
         "console": "[SUCCESS] Rocket landed",
     },
+    "terminal_static_fire_complete": {
+        "code": "static_fire_complete",
+        "completed_nominally": True,
+        "severity": "advisory",
+        "message": "Static fire: the engine ran until it stopped, with the rocket held at the test site, so the run has no trajectory.",
+        "console": "[SUCCESS] Static fire complete",
+    },
     "terminal_liquid_quench": {
         "code": "liquid_quench",
         "completed_nominally": False,
         "severity": "critical",
-        "message": "Fuel grain burned through while liquid oxidizer was still flowing. Raw oxidizer entering a chamber with no fuel left destroys the motor, so the simulation stops rather than guessing at a trajectory afterwards. Any performance figures in this file are computed from a truncated run.",
+        "message": "Fuel grain burned through while the outlet was still drawing mostly liquid oxidizer. Raw oxidizer entering a chamber with no fuel left destroys the motor, so the simulation stops rather than guessing at a trajectory afterwards. Any performance figures in this file are computed from a truncated run.",
         "console": "[ABORT] Catastrophic liquid quench detected. Execution stopped.",
     },
-    "terminal_apogee_abort": {
-        "code": "apogee_abort",
+    "terminal_ground_impact": {
+        "code": "ground_impact",
         "completed_nominally": False,
         "severity": "critical",
-        "message": "Apogee was reached while the engine was still supposed to be firing. The rocket went up and came back down mid-burn, which means the configuration is not flyable as written.",
-        "console": "[ABORT] Apogee reached during powered ascent. Execution stopped.",
+        "message": "The rocket came back down to the ground while the engine was still firing. It left the rail too slowly, or too far from vertical, to climb: once off the rail the thrust follows the velocity, and gravity bent the path into the ground. A steeper launch angle or more thrust at liftoff fixes it.",
+        "console": "[ABORT] Rocket hit the ground during the burn. Execution stopped.",
+    },
+    "terminal_ignition_failed": {
+        "code": "ignition_failed",
+        "completed_nominally": False,
+        "severity": "critical",
+        "message": "The chamber never reached ignition pressure (ambient plus ignition_delta_p) within phase 1's time budget. The injector lets too little oxidizer through for this nozzle throat, or the feed loss leaves too little pressure.",
+        "console": "[ABORT] Ignition pressure never reached. Execution stopped.",
     },
     "terminal_phase_timeout": {
         "code": "phase_timeout",
         "completed_nominally": False,
         "severity": "critical",
-        "message": "A phase ran out its phase_max_times budget without any transition event firing, so the run stops partway through. The state at that moment is real, but nothing after it exists.",
+        "message": "A phase ran out its phase_max_times budget without any transition event firing, so the run stops partway through. The state at that moment is real, but nothing after it exists. If the phase is genuinely this long (a small injector burns for a long time), raise its entry in phase_max_times under simulation_settings_override.",
         "console": "[ABORT] A phase exceeded its time budget. Execution stopped.",
     },
     "terminal_failed_to_launch": {

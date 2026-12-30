@@ -28,7 +28,7 @@
                 "tank_internal_diameter": [0.2, "m"],
                 "tank_temperature": [298.15, "K"],
                 "tank_oxidizer_mass": [15.5, "kg"],
-                "tank_ullage_fraction": [null, "."],
+                "tank_ullage_factor": [null, "."],
                 "tank_internal_length": [30.0, "in"]
             },
             "CV2_valve": {

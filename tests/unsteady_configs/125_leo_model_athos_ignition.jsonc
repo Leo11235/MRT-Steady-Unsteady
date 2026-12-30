@@ -1,0 +1,215 @@
+// 125_leo_model_athos_ignition
+// Group: overall physics model (v1.6.10 pad hold)
+// Leo's failing v1.6.9 run of the Joel_Athos preset under the two-phase equilibrium model ("leo" until v1.6.17). The failure needs these exact inputs: rounder values (as in 124) started in v1.6.9.
+{
+    "config": {
+        "metadata": {
+            "simulation_type": "unsteady_test",
+            "simulation_name": "Athos under two-phase equilibrium",
+            "simulation_description": "physics_model two_phase_equilibrium on the Joel_Athos inputs, exactly as Leo ran it in v1.6.9 (rebuilt from his sim_data.json, so in SI with float noise: smoothstep valve over 0.1 s, c* efficiency 1, 15 deg divergence, 20 C launch air) at the 1,402 m site. In v1.6.9 LSODA failed at t = 4e-6 s and the run was reported as ignition_failed: the pad stopped holding the rocket the moment LSODA's finite-difference Jacobian nudged it off the pad, so the acceleration jumped from 0 to about -9.8 m/s^2. v1.6.10 holds it within 1 mm and 1 mm/s of resting on the pad, and reports an integrator failure as a solver failure instead of a failed ignition. The grain burns through in the blend phase, so the run purges. Expected: success.",
+            "expected_output": "success",
+            "warnings": true,
+            "save_to_pdf": false,
+            "save_to_png": false,
+            "checks": {
+                "files_exist": [
+                    "sim_data.json"
+                ],
+                "reaches_phases": [
+                    "phase_1",
+                    "phase_2",
+                    "phase_3",
+                    "phase_5",
+                    "phase_6",
+                    "phase_7",
+                    "phase_8"
+                ],
+                "value_within": {
+                    "performance.overall.total_impulse": [
+                        14761.1,
+                        15.0
+                    ],
+                    "performance.overall.apogee_agl": [
+                        2366.0,
+                        3.0
+                    ],
+                    "performance.overall.ox_mass_remaining": [
+                        0.6592,
+                        0.002
+                    ]
+                }
+            }
+        },
+        "rocket_inputs": {
+            "CV1_tank": {
+                "model": "saturated_equilibrium",
+                "tank_internal_diameter": [
+                    0.128194,
+                    "m"
+                ],
+                "tank_temperature": [
+                    298.15,
+                    "K"
+                ],
+                "tank_oxidizer_mass": [
+                    7.03446,
+                    "kg"
+                ],
+                "tank_ullage_factor": [
+                    0.20000000000000007,
+                    "."
+                ]
+            },
+            "CV2_valve": {
+                "model": "smoothstep",
+                "valve_time_constant": [
+                    0.1,
+                    "s"
+                ]
+            },
+            "CV3_injector": {
+                "model": "NHNE",
+                "injector_discharge_coefficient": [
+                    1.0,
+                    "."
+                ],
+                "injector_number_of_holes": [
+                    10.0,
+                    "."
+                ],
+                "injector_hole_diameter": [
+                    0.0021954699999999997,
+                    "m"
+                ],
+                "feed_pressure_loss": [
+                    34473.799999999996,
+                    "Pa"
+                ]
+            },
+            "CV4_chamber": {
+                "model": "0D_quasi_steady",
+                "chamber_fuel_length": [
+                    0.6096,
+                    "m"
+                ],
+                "chamber_fuel_density": [
+                    900.0,
+                    "kg/m^3"
+                ],
+                "chamber_fuel_external_diameter": [
+                    0.078994,
+                    "m"
+                ],
+                "chamber_regression_rate_scaling_constant": [
+                    0.000132,
+                    "(m/s)/(kg/m^2/s)^n"
+                ],
+                "chamber_regression_rate_exponent": [
+                    0.555,
+                    "."
+                ],
+                "chamber_cstar_efficiency": [
+                    1.0,
+                    "."
+                ],
+                "pre_chamber_diameter": [
+                    0.072898,
+                    "m"
+                ],
+                "pre_chamber_length": [
+                    0.05207,
+                    "m"
+                ],
+                "post_chamber_diameter": [
+                    0.072898,
+                    "m"
+                ],
+                "post_chamber_length": [
+                    0.21209,
+                    "m"
+                ],
+                "chamber_fuel_mass": [
+                    1.6387,
+                    "kg"
+                ]
+            },
+            "CV5_nozzle": {
+                "model": "1D_frozen",
+                "nozzle_throat_diameter": [
+                    0.046532800000000006,
+                    "m"
+                ],
+                "nozzle_exit_diameter": [
+                    0.0762,
+                    "m"
+                ],
+                "nozzle_divergence_half_angle": [
+                    0.2617993877991494,
+                    "rad"
+                ],
+                "nozzle_efficiency": [
+                    1.0,
+                    "."
+                ]
+            },
+            "CV6_trajectory": {
+                "model": "2dof",
+                "rocket_dry_mass": [
+                    52.5283,
+                    "kg"
+                ],
+                "rocket_drag_coefficient": [
+                    0.529364,
+                    "."
+                ],
+                "rocket_outer_diameter": [
+                    0.15747999999999998,
+                    "m"
+                ],
+                "rocket_launch_angle": [
+                    0.10471975511965978,
+                    "rad"
+                ],
+                "drogue_parachute_drag_coefficient": [
+                    1.55,
+                    "."
+                ],
+                "drogue_parachute_diameter": [
+                    1.2192,
+                    "m"
+                ],
+                "main_parachute_deployment_altitude_agl": [
+                    457.2,
+                    "m"
+                ],
+                "main_parachute_drag_coefficient": [
+                    2.2,
+                    "."
+                ],
+                "main_parachute_diameter": [
+                    3.6576,
+                    "m"
+                ],
+                "launch_site_altitude_asl": [
+                    1402.08,
+                    "m"
+                ],
+                "rail_length": [
+                    6.0452,
+                    "m"
+                ],
+                "rail_button_height": [
+                    0.0,
+                    "m"
+                ],
+                "launch_air_temperature": [
+                    293.15,
+                    "K"
+                ]
+            }
+        }
+    },
+    "simulation_settings_override": {
+        "physics_model": "two_phase_equilibrium"
+    }
+}

@@ -54,6 +54,10 @@ _BORDER_NORMAL = ("gray60", "gray40")
 class LabeledField(ctk.CTkFrame):
     """One labelled input, wired to a FieldSpec."""
 
+    # How the page packs this field when it shows it again; None is the form's usual row. v1.6.14: the drag-curve
+    # picker, which sits inside the drag coefficient's row, has its own.
+    pack_kwargs = None
+
     def __init__(
         self,
         master,
@@ -142,6 +146,11 @@ class LabeledField(ctk.CTkFrame):
         # pair and therefore brings its own unit with it.
         if spec.default is not None:
             self.from_pair(spec.default)
+            # v1.6.14: and shown in the user's unit system, like a blank field and like the page's reset already shows
+            # it (the rail starts at 17.06 ft under MRT units, not 5.2 m). The regression coefficient converts with n,
+            # whose field may not exist yet, so it keeps its default's convention.
+            if not self._is_regression:
+                self.set_system(system)
 
         # ---- help ----------------------------------------------------
         # Attached to both halves, so hovering anywhere on the row works.
@@ -245,6 +254,9 @@ class LabeledField(ctk.CTkFrame):
         in an unfamiliar one.
         """
         if self.spec.value_type == "text":
+            # v1.6.6: a hand-written config may hold a text input as a [name, unit] pair, which the backend accepts
+            if isinstance(pair, (list, tuple)) and len(pair) == 2:
+                pair = pair[0]
             self.var.set("" if pair is None else str(pair))
             return
 

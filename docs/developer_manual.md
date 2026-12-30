@@ -8,7 +8,7 @@
 2. [The input system](#2-The-input-system)
 3. [Testing suite](#3-Testing-suite)
 4. [Backend: Steady](#4-Backend:-Steady)
-5. [Backend: Unsteady](#4-Backend:-Unsteady)
+5. [Backend: Unsteady](#5-Backend:-Unsteady)
 
 ---
 
@@ -114,7 +114,18 @@ Inputs to both steady and unsteady are passed entirely through JSONs. **Every ph
 
 All values are converted to SI before being sent to the physics, then back to the user's preferred unit format. The user-facing unit system options are SI (International System), IMP (Imperial), and MRT (mishmash of SI and IMP; MRT's engineers like to use kg for masses, inches for lengths, etc). 
 
-A `"."` for the unit pair symbolizes a dimensionless input. Unused alternatives (the "one or the other" fields) use `null` for the value and keep their unit: `"tank_internal_length": [null, "m"]`. Model selectors in unsteady (e.g., `"model": "SPI"`) and `"liquid_oxidizer_type"` / `"solid_fuel_type"` in steady are and exception to all this and use plain strings rather than pairs. 
+A `"."` for the unit pair symbolizes a dimensionless input. Unused alternatives (the "one or the other" fields) use `null` for the value and keep their unit: `"tank_internal_length": [null, "m"]`. Model selectors in unsteady (e.g., `"model": "SPI"`), the unsteady drag curve (`"rocket_drag_curve": "invented_test_curve"`) and `"liquid_oxidizer_type"` / `"solid_fuel_type"` in steady are an exception to all this and use plain strings rather than pairs. 
+
+### 2.0 The unsteady schema
+
+`src/backend/unsteady/static_data/input_schema.jsonc` lists, for every CV and model, the inputs that model needs. An entry is one of three things:
+- a key: required;
+- a list of keys: alternatives, exactly one of which must be filled (`["tank_ullage_factor", "tank_ullage_volume_fraction", "tank_internal_length"]`, `["rocket_drag_coefficient", "rocket_drag_curve"]`);
+- a dict of keys: an optional group (v1.6.5). At most one key may be filled; if none is, every key with a non-null default takes it: `{"nozzle_divergence_half_angle": [15.0, "deg"], "nozzle_divergence_length": null}`.
+
+The UI builds its forms, notes and validation from the same file, so a new model or input added there shows up in the form without UI changes (it still needs a `FieldSpec` in `field_registry.py` for its label and help text).
+
+`engine/config.py` checks every input before anything runs (v1.6.6): a number must be a finite `[value, unit]` pair whose unit measures the right quantity (compared through the output registry's category for that key), text inputs must be names, and values must lie in their ranges (positive sizes and masses, fractions in (0, 1], a whole number of injector holes, a launch angle within ±90°, and so on). `tools/input_fuzz.py` in the change log folder feeds it about a hundred broken configs.
 
 ### 2.1 `src/common/variable_conversions.py`
 
@@ -149,6 +160,8 @@ Categories include length, area, volume, mass, density, pressure, temperature, t
 ## 3. Testing suite
 
 There are quite a few backend tests in `tests\`. Running these often while making changes to the backend is recommended. You can run them via `python -m tests.backend_tests`. 
+
+Each test is a config in `tests/steady_configs` or `tests/unsteady_configs` whose metadata names the expected outcome (`success`, `engine_abort`, `validation_error`, ...) and a set of checks on the results file (`value_within`, `value_between`, `value_equals`, `reaches_phases`, ...). Checks too specific to write as data are functions in `tests/test_helpers/backend_tests_helpers.py` named by `custom_check`, such as the tank's mass and energy books (`check_tank_conservation`) or the launch rail and gravity (`check_trajectory_physics`). 
 
 The `backend_tests` function comes with several options:
 - `steady_tests_only=True` or `unsteady_tests_only=True` to run only the steady or unsteady tests,
@@ -189,34 +202,60 @@ Sweeps go through `parametric_study.py`, which drives the same engine once per c
 
 ## 5. Backend: Unsteady
 
+The paper describing the unsteady model (its equations, assumptions and validation) is the reference for the physics; this section covers how the code is laid out.
+
 ### 5.1 The six control volumes
 
-| CV | Models available |
-|---|---|
-| CV1 tank | `saturated_equilibrium` |
-| CV2 valve | `instant`, `linear`, `sigmoid` |
-| CV3 injector | `SPI` |
-| CV4 chamber | `0D_quasi_steady` |
-| CV5 nozzle | `1D_frozen` |
-| CV6 trajectory | `2dof` |
+| CV | Models available | Code |
+|---|---|---|
+| CV1 tank | `saturated_equilibrium`, `joel_polytropic` | `physics/CVs/CV1_tank.py` |
+| CV2 valve | `smoothstep`, `instant`; `linear`, `sigmoid` (backend only, v1.6.14) | `CV2_valve.py` |
+| CV3 injector | `SPI`, `NHNE` | `CV3_injector.py` |
+| CV4 chamber | `0D_quasi_steady` | `CV4_chamber.py` |
+| CV5 nozzle | `1D_frozen` | `CV5_nozzle.py` |
+| CV6 trajectory | `2dof`, `joel_1dof`, `static_fire` | `CV6_trajectory.py` |
 
-Each CV block in the config carries a `"model"` string plus that model's inputs. The UI shows only the fields the selected model actually uses: `instant` shows none, `linear` shows the time constant, `sigmoid` shows the half-time and steepness.
+Each CV block in the config carries a `"model"` string plus that model's inputs. The UI shows only the fields the selected model actually uses. Some inputs and models stay in the backend but not the form (`field_registry.UI_HIDDEN_FIELDS` and `UI_HIDDEN_MODELS`, v1.6.14): the ullage volume fraction, which a preset loads into the ullage factor as f/(1 − f), and the linear and sigmoid valves, which the menu shows only when a loaded preset uses one.
+
+The simulation setting `physics_model` (v1.6.7) overrides the blocks' models: `"two_phase_equilibrium"` and `"polytropic_incompressible"` (named `"leo"` and `"joel"` until v1.6.17; `config.LEGACY_PHYSICS_MODELS` runs those names, with an advisory, and the UI loads them as the new ones) set every CV from `config.PHYSICS_MODELS` (the static-fire trajectory model is kept, since it is a test mode rather than physics) and pick the N2O table; `"custom"` (the default, and what configs written before v1.6.7 get) runs each block's own model. `config.apply_physics_model()` does this before validation, so the UI's checks see it too. Polytropic incompressible, Jean-Philyppe's model, has the polytropic tank, the instant valve and `SPI` (until v1.6.17 `joel_SPI`, the same SPI code restricted to a constant feed loss). Since v1.6.14 his chamber and nozzle are `0D_quasi_steady` and `1D_frozen`: `config.PHYSICS_MODEL_DEFAULTS` gives them his ideal values (c* efficiency 1, divergence half-angle 0, nozzle efficiency 1) wherever the config leaves them blank, and the UI starts those locked fields there. A value the config gives is used. Configs naming the old `joel_quasi_steady` and `joel_frozen` still run (`config.LEGACY_MODELS`, with those defaults and an advisory), and so do configs naming `joel_SPI` (as `SPI`, v1.6.17). Joel's flight and the static fire have no rail buttons, so `compute_rocket_variables()` gives the button height 0. Events and warnings are the same for every physics model (v1.6.9), so model differences live in the physics functions. His flight is a model of its own (v1.6.8): `joel_1dof` keeps the rocket on the launch line until apogee, descends vertically, flies the dry mass once the engine is off, and has no drag curve or launch-day temperature (hence the standard atmosphere). Its optional rail only sets where `event_rail_departure` reads the speed. Joel's tank switches to his polytropic vapor phase when the liquid is gone. The reference run is his saved MATLAB result for the Athos design (`resources/Joel matlab version/.../results/unsteady/design.mat`), which the Joel_Athos preset and test 124 reproduce; on his own PROPEP table the code matches it to within 0.1% (`Claude change log/tools/propep_check.py`). His burn ends at fuel burnout, so compare his burn time with the end of phase 4, not the end of the purge.
+
+The tank is integrated in total moles and internal energy (n_T, U_T); `N2O_properties.flash()` turns those into the saturated state. The state vector has 10 entries: `n_T, U_T, r_f, m_o, m_f, p_C, sx_R, sy_R, vx_R, vy_R`.
 
 ### 5.2 Phases
 
-The unsteady simulation is split into chronological phases: ignition, liquid blowdown, gaseous blodown, burnout, coasting, drag parachute descent, and main parachute descent. Each one runs different physics or calculations. Ignition handles roughly the first three milliseconds of combustion, in which time the chamber temperature and pressure explode. This phase runs a conservative integration method (Backward Differentiation Formula) which is slow but relatively insensitive to differential spikes. Liquid and gas blowdown are the most important distinction, as the tank physics changes significantly between the two. 
+| Phase | Name | Ends when |
+|---|---|---|
+| `phase_1` | Ignition | chamber 5 bar above ambient (to 2); no ignition in the time budget is `ignition_failed` |
+| `phase_2` | Liquid blowdown | the liquid level reaches the outlet (to 3) |
+| `phase_3` | Liquid-vapor blend | the blend weight reaches 0.99, or with Joel's tank the liquid is gone (to 4) |
+| `phase_4` | Vapor blowdown | the chamber falls to 1.05 × ambient or the thrust below 2% of the weight (to 6) |
+| `phase_5` | Purge | the fuel grain burned through after the middle of the blend; ends like phase 4 |
+| `phase_6` | Coast | apogee (to 7), or landing |
+| `phase_7` | Drogue descent | main deployment height (to 8), or landing. An apogee at or below the main's height goes straight to 8 (v1.6.16, `main_at_apogee` caution) |
+| `phase_8` | Main descent | landing |
 
-Phases have a number of ways to start and end. For example, a rocket in the liquid blowdown phase can exit that phase by (1) nominally running out of liquid N2O, in which case it transitions to the gasous blowdown phase, (2) running out of solid fuel, in which case we abort the program since this is a catastrophic error, or (3) exceeding the maximum time allowed for this part of the simulation, which also aborts the program. 
+A fuel burnout while the outlet still draws mostly liquid is a liquid quench and ends the run. So does a rocket that comes back down to the ground while the engine fires (`ground_impact`). An apogee during the burn (phases 1 to 5) ends the burn there and goes to phase 7 (8 if apogee is at or below the main's height) with the `apogee_during_burn` caution; before v1.6.12 it ended the run (`apogee_abort`). A static fire ends (`static_fire_complete`) where a flight would enter phase 6.
 
-`phase_runner.py` steps the solver phase by phase. `transitions.py` holds the event functions that end each phase; `registry.py` maps a phase to the set of CV functions active during it; `rhs.py` composes those into the derivative function scipy integrates. The integration is handled by scipy's LSODA, which automatically switches between stiff and non-stiff ODE-solving methods. 
+`phase_runner.py` steps the solver phase by phase. `transitions.py` holds the event functions and their handlers, a registry of which events each phase watches, and the terminal states; `registry.py` maps a phase to the CV functions active during it; `rhs.evaluate()` runs those CVs for one instant and is what the integrator, the logger and the events all call, so what gets logged is exactly what was integrated. The integration is scipy's LSODA. Leaving the launch rail is the one non-terminal event: its handler only records the time and speed (`History.records`), and CV6 switches its equations by itself from the rail position in the state.
 
-### 5.3 Warnings
+### 5.3 Static data
 
-`engine/warnings.py` has two halves. `warn_initialization_limits()` checks the inputs before anything integrates: ullage fraction bounds, fuel grain length, port radius, geometric possibility, regression coefficients. Runtime warnings accumulate during the integration. Each entry has a severity of `critical`, `caution` or `advisory` and a message.
+| File | What it is |
+|---|---|
+| `static_data/N2O_tables/lemmon_span.json`, `perry.json` | Saturated N2O properties on a 0.05 K grid (cubic Hermite interpolation). The simulation setting `N2O_properties` picks one; Lemmon-Span is the default and two-phase equilibrium's, Perry is polytropic incompressible's. |
+| `static_data/CEA_table.json` | Chamber temperature, molar mass, γ, frozen γ and c* over O/F and pressure. Regenerate with `python src/backend/unsteady/physics/CEA/NASA_CEA.py` (needs rocketcea); it checks the frozen γ at O/F 7, 25 bar before writing anything. |
+| `static_data/input_schema.jsonc` | The inputs of every model (section 2.0). |
+| `static_data/default_simulation_settings.jsonc` | Solver tolerances, phase time budgets, burn-end thresholds, `physics_model`, `N2O_properties` and the launch-capability warning limits. A config's `simulation_settings_override` overrides any of them. |
 
-### 5.4 Output
+**Drag curves (v1.6.14).** A config's `rocket_drag_curve` holds the curve itself, `{"name": ..., "points": [[Mach, C_d motor off, C_d motor on], ...]}` (a row of two numbers uses one drag coefficient for both), checked by `CV6_trajectory.drag_curve_arrays()`. It is used as given; without one, `CV6_trajectory.drag_coefficient()` scales `rocket_drag_coefficient` by `drag_mach_shape()` (v1.6.11, Lee & Aldredge 2015 with R_d = 0.40), except in `joel_1dof`. `CV6_trajectory.read_drag_curve_file(path)` makes a curve from a CSV: a table (Mach, then one or two drag columns, header optional; OpenRocket's Mach/AoA/Cd lookup tables keep their smallest angle of attack) or an OpenRocket simulation export (recognised by its Time column; the climb to apogee from Altitude, Vertical velocity or the APOGEE event, averaged in Mach bins of 0.02, motor on and off apart when Thrust is exported). The UI keeps every import in `user_data/drag_curves` (`backend_bridge.import_drag_curve()`, `save_drag_curve()`), which the dropdown lists; `tests/drag_curve_files` holds the importer's test files (test 129; v1.6.15: a flight export with no way to find apogee, and a table with a C_d at or below 0, are refused with the reason).
 
-`objects.export()` writes `user_data/simulation_results/unsteady/<name>/ sim_data.json`, optionally with `graphs.pdf` and a `graphs/` folder of PNGs. The JSON carries `static` (inputs as the physics saw them), `performance` (overall and per-phase), `event_log`, `warnings` and the full time series.
+### 5.4 Warnings
+
+`engine/warnings.py` has two halves. `warn_initialization_limits()` checks the inputs before anything integrates: ullage fraction bounds, fuel grain length, port radius, geometric possibility, regression coefficients. Runtime warnings come at phase transitions (`TRANSITION_WARNINGS_REGISTRY`: the thrust-floor cutoff, a fuel burnout, an apogee during the burn, an apogee at or below the main's height) and at the end (CEA and N2O table excursions, more than 1% of the impulse from outside the CEA range the program was tested over, launch capability, a rail departure under 30 m/s). Each entry has a severity of `critical`, `caution` or `advisory` and a message. Inputs that can't be run at all are refused earlier, by `config.py` (section 2.0).
+
+### 5.5 Output
+
+`objects.export()` writes `user_data/simulation_results/unsteady/<name>/sim_data.json`, optionally with `run_report.pdf` and a `graphs/` folder of PNGs. The JSON carries `metadata` (terminal state, version), `static` (inputs as the physics saw them, in SI and with radii), `performance` (overall and per-phase), `event_log`, `warnings` and the full time series. Every key in `metadata`, `performance` and `static` needs an `OutputSpec` in `src/common/output_registry.py`, which gives it its label, unit category and help text; the tests check that the two agree.
 
 ---
 

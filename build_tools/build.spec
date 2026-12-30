@@ -107,12 +107,13 @@ propep_data = _tree(project_root / "src" / "backend" / "steady" / "PROPEP")
 ui_assets = _tree(project_root / "src" / "ui" / "assets")
 
 # Read-only user_data resources, copied into %APPDATA% by the seed step on
-# first launch. Ship the defaults plus the three template configs.
+# first launch. Ship the defaults plus the template configs.
 seed_files = [
     project_root / "user_data" / "default_ui_settings.json",
     project_root / "user_data" / "simulation_configs" / "steady" / "steady_example.jsonc",
     project_root / "user_data" / "simulation_configs" / "steady" / "steady_parametric_example.jsonc",
     project_root / "user_data" / "simulation_configs" / "unsteady" / "unsteady_example.jsonc",
+    project_root / "user_data" / "simulation_configs" / "unsteady" / "Joel_Athos.jsonc",  # v1.7; also in backend_bridge.py's seeds
     # The UI failure-path configs, so the bug checklist can be walked against
     # the exe. Globbed rather than listed, so adding one needs no edit here.
     *sorted((project_root / "user_data" / "simulation_configs" / "ui_configs")

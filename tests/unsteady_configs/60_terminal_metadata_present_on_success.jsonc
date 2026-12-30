@@ -17,7 +17,7 @@
                     "metadata.terminal_state": "success_landed",
                     "metadata.completed_nominally": true
                 },
-                "reaches_phases": ["phase_1", "phase_2", "phase_3", "phase_5", "phase_6", "phase_7"],
+                "reaches_phases": ["phase_1", "phase_2", "phase_3", "phase_4", "phase_6", "phase_7", "phase_8"],
                 "no_nans_in": ["time", "p_C", "sy_R", "F_thrust"]
             }
         },
@@ -27,7 +27,7 @@
                 "tank_internal_diameter": [0.2, "m"],
                 "tank_temperature": [298.15, "K"],
                 "tank_oxidizer_mass": [15.5, "kg"],
-                "tank_ullage_fraction": [0.1, "."],
+                "tank_ullage_factor": [0.1, "."],
                 "tank_internal_length": [null, "m"]
             },
             "CV2_valve": {

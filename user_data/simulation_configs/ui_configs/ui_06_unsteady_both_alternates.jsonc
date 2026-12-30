@@ -3,7 +3,7 @@
         "metadata": {
             "simulation_type": "unsteady", // can be "steady", "unsteady", "steady_test", "unsteady_test"
             "simulation_name": "UI 06 both tank alternates filled", // str, optional
-            "simulation_description": "tank_ullage_fraction and tank_internal_length are both filled.", // a brief description of the simulation, eg what is being tried for the rocket if it is a regular config or what is being tested+expected output if it is a test config
+            "simulation_description": "tank_ullage_factor and tank_internal_length are both filled.",
             "expected_output": "", // test configs only; "success"/"error: errortype"/etc
             "warnings": true, // true or false; whether to include warnings in the final report
             "save_to_pdf": true, // whether to save all output plots to a pdf file
@@ -16,7 +16,7 @@
                 "tank_temperature": [298.15, "K"],
                 "tank_oxidizer_mass": [15.5, "kg"],
                     // tank: one of the following:
-                "tank_ullage_fraction": [0.1, "."],
+                "tank_ullage_factor": [0.1, "."],
                     // or:
                 "tank_internal_length": [1.2, "m"]
             },

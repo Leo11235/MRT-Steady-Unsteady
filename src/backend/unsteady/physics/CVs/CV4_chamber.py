@@ -14,6 +14,14 @@ import numpy as np
 import math
 
 
+def _ideal_gas_residual(m_c, p_C, V_c, W_c, T_c, R_u):
+    """
+    how far the integrated chamber pressure has drifted from the gas it holds, |m_c - p_C V_c W_c / (R T_c)| / m_c.
+    p_C is integrated from the differentiated ideal gas law rather than computed from it, so this should stay near the solver tolerance; a growing value means the chamber equations and the CEA slopes disagree.
+    """
+    return abs(m_c - p_C * V_c * W_c / (R_u * T_c)) / max(m_c, 1e-12)
+
+
 ################################### JOEL'S MODEL
 # phases 1, 2, 3: unsteady combustion chamber
 def chamber_joel_unsteady(t: float, state_vector: dict, rocket_inputs: dict, live: dict, constants: dict):
@@ -33,12 +41,8 @@ def chamber_joel_unsteady(t: float, state_vector: dict, rocket_inputs: dict, liv
     p_C = state_vector["p_C"]
     n_dot_ox = live["n_dot_ox"]
     m_dot_n = live["m_dot_n"]
-    # Use .get() with cold-chamber fallbacks so a CV5 early-return that
-    # forgets to populate a thermo key never brings down the whole sim.
-    # These match the fallback values in CV5's "cold chamber" branch.
     T_c = live.get("T_c", rocket_inputs.get("tank_temperature", 3000.0))
     W_c = live.get("W_c", 0.029)
-    gamma = live.get("gamma", 1.4)
     dT_dOF = live.get("dT_dOF", 0.0)
     dW_dOF = live.get("dW_dOF", 0.0)
     dT_dp = live.get("dT_dp", 0.0)
@@ -85,42 +89,25 @@ def chamber_joel_unsteady(t: float, state_vector: dict, rocket_inputs: dict, liv
     dm_c_dt = m_dot_o_in + m_dot_f_in - m_dot_n
 
     # derivative of O/F ratio
-    if m_f > 1e-5:
+    # v1.6.1: threshold lowered from 1e-5 kg; the initial hot charge of a small chamber can hold less fuel than that
+    if m_f > 1e-9:
+        # v1.6.1: no longer clipped to +-50 /s. The clip was there to tame the empty-chamber start; with the hot
+        # initial charge it only made the pressure drift away from the gas mass (up to 60% in fuel-rich configs)
         dOF_dt = (1.0 / m_f) * (dm_o_dt - OF * dm_f_dt)
-        # bound the rate of change to prevent numerical explosions.
-        dOF_dt = np.clip(dOF_dt, -50.0, 50.0)
     else:
         dOF_dt = 0.0
     
     # prevent division-by-near-zero from solver step exploration
-    m_c_safe = max(m_c, 1e-4) 
+    m_c_safe = max(m_c, 1e-9) # v1.6.1: was 1e-4 kg, larger than the hot initial charge of a small chamber
     T_c_safe = max(T_c, 1.0)
     W_c_safe = max(W_c, 1e-3) 
 
     # chamber pressure derivative (dp_C/dt)
     numerator = (dm_c_dt / m_c_safe) - (dV_c_dt / V_c) + dOF_dt * ((dT_dOF / T_c_safe) - (dW_dOF / W_c_safe))
-    
-    # grid boundary safeguard
-    thermal_slope_term = np.clip(dT_dp / T_c_safe, -0.15 / p_C, 0.15 / p_C)
-    molar_slope_term = np.clip(dW_dp / W_c_safe, -0.15 / p_C, 0.15 / p_C)
+    thermal_slope_term = dT_dp / T_c_safe
+    molar_slope_term = dW_dp / W_c_safe
     denominator = (1.0 / p_C) - thermal_slope_term + molar_slope_term
-
-    dp_C_dt_unsteady = numerator / denominator
-
-    # damped Ideal Gas Fill-up Phase Derivative
-    dm_dt_fill = m_dot_o_in + m_dot_f_in - m_dot_n
-    dp_C_dt_fill = dm_dt_fill * (R_u / W_c_safe) * (T_c_safe / V_c)
-
-    # compute blending facgtor
-    # center the transition around m_c = 5e-4 kg with a smooth scaling width
-    mass_center = 5e-4  # kg
-    mass_transition_width = 1e-4  # kg
-    
-    # Sigmoid function: smoothly climbs from 0 to 1 as mass accumulates
-    alpha = 1.0 / (1.0 + np.exp(-(m_c - mass_center) / mass_transition_width))
-
-    # blend the derivatives continuously to avoid step-discontinuities
-    dp_C_dt = (1.0 - alpha) * dp_C_dt_fill + alpha * dp_C_dt_unsteady
+    dp_C_dt = numerator / denominator
 
     return {
         "dr_f_dt": dr_f_dt, # rate of change of fuel grain internal radius [m/s]
@@ -136,17 +123,18 @@ def chamber_joel_unsteady(t: float, state_vector: dict, rocket_inputs: dict, liv
         "m_dot_f_out": m_dot_f_out, # fuel mass flow rate exiting chamber via nozzle [kg/s]
         "m_c": m_c, # total gas mass in the chamber [kg]
         "V_c": V_c, # current chamber volume [m^3]
+        "ideal_gas_residual": _ideal_gas_residual(m_c, p_C, V_c, W_c_safe, T_c_safe, R_u), # [-]
         "T_c": T_c, # chamber flame temperature [K]
         "W_c": W_c, # chamber gas molecular weight [kg/mol]
-        "gamma": gamma # chamber gas heat capacity ratio [-]
+
     }
 
-# Phase 4a & 4c model for computing non-combusting residual blowdown
+# phase 5 (purge) model for computing non-combusting residual blowdown
 def chamber_residual_blowdown(t: float, state_vector: dict, rocket_inputs: dict, live: dict, constants: dict) -> dict:
     """
-    PHASE 4a & 4c: Non-Combusting Residual Blowdown
-    Calculates chamber pressure decay using the differentiated ideal gas law.
-    Handles continuous mass tracking for vapor purges (4a) and dry blowdowns (4c).
+    PHASE 5: Non-Combusting Residual Blowdown
+    Calculates chamber pressure decay using the differentiated ideal gas law, with continuous mass tracking while
+    the tank's vapor purges the chamber.
     """
     R_u = constants["universal_gas_constant"]
     W_o = constants["nitrous_oxide_molar_mass"]
@@ -169,7 +157,7 @@ def chamber_residual_blowdown(t: float, state_vector: dict, rocket_inputs: dict,
     # calculate fixed chamber volume (frozen at burnout)
     r_f = state_vector["r_f"]
     L_f = rocket_inputs["chamber_fuel_length"]
-    V_C = math.pi * (r_f**2) * L_f
+    V_C = rocket_inputs["pre_chamber_volume"] + rocket_inputs["post_chamber_volume"] + math.pi * (r_f**2) * L_f
     
     # MASS DERIVATIVES
     # gas leaves proportionally to its mass fraction in the chamber mixture
@@ -188,6 +176,9 @@ def chamber_residual_blowdown(t: float, state_vector: dict, rocket_inputs: dict,
         "dr_f_dt": 0.0, # Combustion is halted
         "dm_o_dt": dm_o_dt,
         "dm_f_dt": dm_f_dt,
-        "dp_C_dt": dp_C_dt
+        "dp_C_dt": dp_C_dt,
+        "m_c": m_C,
+        "V_c": V_C,
+        "ideal_gas_residual": _ideal_gas_residual(m_C, state_vector["p_C"], V_C, W_c, T_C, R_u),
     }
 

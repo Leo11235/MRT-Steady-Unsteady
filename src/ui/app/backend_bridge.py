@@ -143,6 +143,7 @@ def _seed_writable_root(root: Path) -> None:
         "user_data/simulation_configs/steady/steady_example.jsonc",
         "user_data/simulation_configs/steady/steady_parametric_example.jsonc",
         "user_data/simulation_configs/unsteady/unsteady_example.jsonc",
+        "user_data/simulation_configs/unsteady/Joel_Athos.jsonc",   # v1.7; also in build.spec's seed_files
         # The UI failure-path configs. They ship with the exe so the checklist
         # can be walked against a real build, which is where the bugs they
         # exist to catch actually live.
@@ -292,19 +293,22 @@ def _is_filled(value: Any) -> bool:
     return value != ""
 
 
-def check_alternate_fields(values: dict, pairs: list[tuple[str, str]]) -> list[str]:
-    """Enforce exactly-one-of for each pair.  Returns error strings.
+def check_alternate_fields(values: dict, groups: list[tuple[str, ...]]) -> list[str]:
+    """Enforce exactly-one-of for each group (two or more keys).  Returns error strings.
 
-    Both-filled and neither-filled are both errors.  Zero counts as filled,
-    which is deliberate: 0 is a meaningful ullage fraction.
+    More than one filled and none filled are both errors.  Zero counts as filled,
+    so a zero ullage reaches the backend's range check and gets its reason from there.
     """
+    from src.ui.app import field_registry as registry
     errors: list[str] = []
-    for a, b in pairs:
-        filled = [k for k in (a, b) if _is_filled(values.get(k))]
+    for group in groups:
+        # v1.6.14: by the labels the form shows, and without the inputs it doesn't show
+        names = ", ".join(registry.label(k) for k in group if k not in registry.UI_HIDDEN_FIELDS)
+        filled = [k for k in group if _is_filled(values.get(k))]
         if len(filled) == 0:
-            errors.append(f"fill exactly one of: {a}, {b}")
-        elif len(filled) == 2:
-            errors.append(f"fill only one of: {a}, {b} (both are filled)")
+            errors.append(f"fill exactly one of: {names}")
+        elif len(filled) > 1:
+            errors.append(f"fill only one of: {names} ({', '.join(registry.label(k) for k in filled)} are filled)")
     return errors
 
 
@@ -357,11 +361,34 @@ def validate_steady_config(config: dict) -> list[str]:
     return errors
 
 
-# Alternate-field pairs the unsteady form has to enforce, per CV.
-UNSTEADY_ALTERNATES: dict[str, list[tuple[str, str]]] = {
-    "CV1_tank": [("tank_ullage_fraction", "tank_internal_length")],
-    "CV4_chamber": [("chamber_fuel_mass", "chamber_fuel_internal_diameter")],
+# Alternate-field groups the unsteady form has to enforce, per CV: exactly one key of each group is filled.
+# v1.6.4: read from the backend schema rather than kept by hand here.
+from src.ui.app.field_registry import unsteady_schema_alternates as _unsteady_schema_alternates
+UNSTEADY_ALTERNATES: dict[str, list[tuple[str, ...]]] = _unsteady_schema_alternates()
+
+# Renamed unsteady keys, {CV: {old: new}}. Mirrors LEGACY_INPUT_KEYS in the backend's config.py, so an old preset
+# fills the right field instead of silently losing its value. tank_ullage_fraction always held V_v/V_l.
+UNSTEADY_LEGACY_KEYS: dict[str, dict[str, str]] = {
+    "CV1_tank": {"tank_ullage_fraction": "tank_ullage_factor"},
 }
+
+
+def migrate_unsteady_inputs(cv_inputs: dict) -> dict:
+    """Copy of an unsteady rocket_inputs block with legacy keys moved to their new names.
+
+    A legacy key only moves if it is filled and the new key isn't; otherwise it is dropped and the new key wins.
+    """
+    migrated = {cv: (dict(block) if isinstance(block, dict) else block) for cv, block in (cv_inputs or {}).items()}
+    for cv, renames in UNSTEADY_LEGACY_KEYS.items():
+        block = migrated.get(cv)
+        if not isinstance(block, dict):
+            continue
+        for old, new in renames.items():
+            if old in block:
+                value = block.pop(old)
+                if _is_filled(value) and not _is_filled(block.get(new)):
+                    block[new] = value
+    return migrated
 
 
 def validate_unsteady_config(config: dict) -> list[str]:
@@ -395,8 +422,12 @@ def validate_unsteady_config(config: dict) -> list[str]:
             errors.append(f"{cv}: unknown model {model!r}")
             continue
 
-        alternates = UNSTEADY_ALTERNATES.get(cv, [])
+        # v1.6.7: only the groups the selected model has (the drag pair is the 2-DOF model's, not the static fire's)
+        model_keys = set(schema[(cv, model)])
+        alternates = [pair for pair in UNSTEADY_ALTERNATES.get(cv, []) if set(pair) <= model_keys]
         in_a_pair = {k for pair in alternates for k in pair}
+        # v1.6.5: optional inputs may stay blank; the backend fills in their defaults
+        in_a_pair |= {k for group in registry.unsteady_schema_optional().get((cv, model), []) for k in group}
 
         for key in schema[(cv, model)]:
             if key in in_a_pair:
@@ -406,6 +437,17 @@ def validate_unsteady_config(config: dict) -> list[str]:
 
         for message in check_alternate_fields(cv_block, alternates):
             errors.append(f"{cv}: {message}")
+
+    # v1.6.3: once the form is complete, the backend's own validator has the last word (value ranges such as the
+    # ullage, grain and airframe checks), so the UI never accepts a config the run would refuse
+    if not errors:
+        from src.backend.unsteady.engine.config import validate_rocket_inputs
+        # v1.6.7: with the overall physics model, so a config it can't run is caught here too
+        physics_model = (config.get("simulation_settings_override") or {}).get("physics_model")
+        try:
+            validate_rocket_inputs(cv_inputs, physics_model=physics_model)
+        except (KeyError, ValueError) as exc:
+            errors.append(str(exc.args[0]) if exc.args else str(exc))
 
     return errors
 
@@ -418,6 +460,79 @@ def preflight_steady(rocket_inputs: dict) -> dict:
     """Input-range warnings for a steady config, keyed by warning ID."""
     from src.backend.common.preflight import preflight_steady as _preflight
     return _preflight(rocket_inputs)
+
+
+def physics_models() -> dict[str, dict[str, str]]:
+    """v1.6.7: {overall physics model: {CV: model}} for the models that set every CV ("custom" isn't one)"""
+    from src.backend.unsteady.engine.config import PHYSICS_MODELS
+    return PHYSICS_MODELS
+
+
+def current_model_name(name):
+    """v1.6.17: the current name of a CV model or physics model an older config uses (the backend's LEGACY_MODELS and
+    LEGACY_PHYSICS_MODELS); any other name as it is"""
+    from src.backend.unsteady.engine.config import LEGACY_MODELS, LEGACY_PHYSICS_MODELS
+    return LEGACY_MODELS.get(name, LEGACY_PHYSICS_MODELS.get(name, name))
+
+
+def physics_model_defaults() -> dict[str, dict[str, dict]]:
+    """v1.6.14: {overall physics model: {CV: {key: default pair}}}, the inputs a physics model starts on (Joel's
+    ideal c* efficiency and nozzle)"""
+    from src.backend.unsteady.engine.config import PHYSICS_MODEL_DEFAULTS
+    return PHYSICS_MODEL_DEFAULTS
+
+
+# =============================================================================
+# Drag curves (v1.6.14)
+# =============================================================================
+#
+# Every curve the user imports is kept as a CSV in user_data/drag_curves, which is what the dropdown lists. A preset
+# carries its own copy of the curve, so it runs anywhere; loading one puts its curve in the list too.
+
+def drag_curves_dir() -> Path:
+    return project_root() / "user_data" / "drag_curves"
+
+
+def drag_curve_names() -> list[str]:
+    folder = drag_curves_dir()
+    return sorted(path.stem for path in folder.glob("*.csv")) if folder.is_dir() else []
+
+
+def load_drag_curve(name: str) -> dict:
+    """A curve from the list, {"name", "points"}; ValueError if the file is unreadable as a curve"""
+    from src.backend.unsteady.physics.CVs.CV6_trajectory import read_drag_curve_file
+    return read_drag_curve_file(drag_curves_dir() / f"{name}.csv")
+
+
+def save_drag_curve(curve: dict, source: str = "") -> str:
+    """Put a curve in the list and return its name there: its own, or with " (2)", " (3)"... added when a different
+    curve already has it. A file with the same name and points is the same curve, so it is reused."""
+    from src.backend.unsteady.physics.CVs.CV6_trajectory import drag_curve_arrays
+    points = [[float(m), float(off), float(on)] for m, off, on in zip(*drag_curve_arrays(curve))]
+    folder = drag_curves_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    base = re.sub(r'[<>:"/\\|?*]', "_", str(curve["name"])).strip() or "drag curve"
+    name, copy = base, 2
+    while (folder / f"{name}.csv").exists():
+        try:
+            if load_drag_curve(name)["points"] == points:
+                return name
+        except (OSError, ValueError):
+            pass
+        name, copy = f"{base} ({copy})", copy + 1
+    lines = [f"# Drag curve for MRT Steady-Unsteady v{VERSION}" + (f", from {source}" if source else "")
+             + f", {datetime.now():%Y-%m-%d}",
+             "Mach,Cd_motor_off,Cd_motor_on"]
+    lines += [",".join(repr(value) for value in row) for row in points] # repr reads back to the same float
+    (folder / f"{name}.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return name
+
+
+def import_drag_curve(path: Path) -> dict:
+    """Read a CSV (an OpenRocket export or a Mach, Cd table), put it in the list, and return it under its list name"""
+    from src.backend.unsteady.physics.CVs.CV6_trajectory import read_drag_curve_file
+    curve = read_drag_curve_file(path)
+    return {"name": save_drag_curve(curve, Path(path).name), "points": curve["points"]}
 
 
 def preflight_unsteady(rocket_inputs: dict) -> dict:
@@ -585,8 +700,9 @@ def run_program_version(run: Path) -> str | None:
 
 
 def load_run(run: Path) -> dict:
-    """Parse a saved run's results JSON."""
+    """Parse a saved run's results JSON (unsteady runs from before v1.6.3 get the current phase names)."""
+    from src.common.phases import upgrade_phase_names
     path = run_json_path(run)
     if path is None:
         raise FileNotFoundError(f"No results JSON inside {run}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    return upgrade_phase_names(json.loads(path.read_text(encoding="utf-8")))

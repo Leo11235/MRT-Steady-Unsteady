@@ -16,7 +16,7 @@
                 "tank_temperature": [298.15, "K"],
                 "tank_oxidizer_mass": [15.5, "kg"],
                     // tank: one of the following:
-                "tank_ullage_fraction": [0.35, "."],
+                "tank_ullage_factor": [0.5, "."], // v1.6.14: was 0.35, a vapor share of 26%, under the 30% the high-ullage advisory has used since v1.6.2
                     // or:
                 "tank_internal_length": [null, "m"]
             },

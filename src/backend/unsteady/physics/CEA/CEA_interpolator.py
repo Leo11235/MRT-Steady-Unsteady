@@ -27,6 +27,7 @@ class ChamberProperties(NamedTuple):
     dT_dp: float # K per Pa
     dW_dOF: float # (kg/mol) per unit O/F
     dW_dp: float # (kg/mol) per Pa
+    gamma_f: float # frozen-composition ratio of specific heats, which the nozzle uses
 
 # load CEA table
 def _load_table() -> dict:
@@ -43,7 +44,7 @@ def _load_table() -> dict:
     p_axis = np.asarray(table["p_C_axis"], dtype=float)
 
     splines = {
-        name: RectBivariateSpline(of_axis, p_axis, np.asarray(table[name], dtype=float), kx=3, ky=3) for name in ("T_C", "W_C", "gamma", "cstar")
+        name: RectBivariateSpline(of_axis, p_axis, np.asarray(table[name], dtype=float), kx=3, ky=3) for name in ("T_C", "W_C", "gamma", "cstar", "gamma_f")
     }
     splines["bounds"] = {
         "OF_min": float(of_axis.min()), "OF_max": float(of_axis.max()),
@@ -125,27 +126,23 @@ def CEA_interpolation_lookup(OF: float, p_C: float) -> ChamberProperties:
     W_c = _SPLINES["W_C"](OF_q, p_q)[0][0]
     gamma = _SPLINES["gamma"](OF_q, p_q)[0][0]
     cstar = _SPLINES["cstar"](OF_q, p_q)[0][0]
+    gamma_f = _SPLINES["gamma_f"](OF_q, p_q)[0][0]
 
     # derives a fitted surface
     # dx=1 differentiates with respect to the first axis (O/F), dy=1 with respect to the second (p_C)
-    # at a clamped point these are the edge derivatives
     dT_dOF = _SPLINES["T_C"](OF_q, p_q, dx=1, dy=0)[0][0]
     dT_dp = _SPLINES["T_C"](OF_q, p_q, dx=0, dy=1)[0][0]
     dW_dOF = _SPLINES["W_C"](OF_q, p_q, dx=1, dy=0)[0][0]
     dW_dp = _SPLINES["W_C"](OF_q, p_q, dx=0, dy=1)[0][0]
 
+    if OF_q != OF:
+        dT_dOF = dW_dOF = 0.0
+    if p_q != p_C:
+        dT_dp = dW_dp = 0.0
+
     return ChamberProperties(
         float(T_c), float(W_c), float(gamma), float(cstar),
-        float(dT_dOF), float(dT_dp), float(dW_dOF), float(dW_dp))
-
-
-def get_CEA_table_bounds() -> tuple[float, float, float, float]:
-    """
-    (OF_min, OF_max, p_C_min, p_C_max), pressures in Pa.
-
-    Used by warnings.py to bound its input checks against the same table the physics reads
-    """
-    return (_BOUNDS["OF_min"], _BOUNDS["OF_max"], _BOUNDS["p_min"], _BOUNDS["p_max"])
+        float(dT_dOF), float(dT_dp), float(dW_dOF), float(dW_dp), float(gamma_f))
 
 
 def table_info() -> dict:
