@@ -8,6 +8,7 @@ import json, math, numpy as np
 
 from src.common.plotting.unsteady_plots import unsteady_results
 from src.common.version import VERSION
+from src.common.phases import PHASE_ORDER, BURN_PHASES, COMBUSTION_PHASES
 
 class StateVector:
     """
@@ -16,9 +17,8 @@ class StateVector:
     """
     # To add a new variable in the future, just add its name to this list
     VARIABLES = [
-        "n_v",  # tank vapor molar amount [mol]
-        "n_l",  # tank liquid molar amount [mol]
-        "T_T",  # tank temperature [K]
+        "n_T",  # oxidizer in the tank [mol]
+        "U_T",  # internal energy of the tank's contents [J]
         "m_o",  # oxidizer mass currently inside the chamber [kg]
         "m_f",  # fuel mass currently inside the chamber [kg]
         "p_C",  # chamber pressure [Pa]
@@ -65,6 +65,8 @@ class History:
         
         # log warnings, phase transitions, etc
         self.events_log = []
+        # values recorded by non-terminal events (rail departure time and speed)
+        self.records = {}
         
         # how the run ended; filled in by phase_runner once it knows
         # these values should get updated by the simulation before returning to user, otherwise raises an error
@@ -89,16 +91,24 @@ class History:
             self.time_series[var].append(value)
             
         # log all derived variables (thrust, O/F ratio, etc)
+        n_logged = len(self.time_series["time"])
         if derived_dict:
             for key, value in derived_dict.items():
                 if key not in self.derived_series:
-                    self.derived_series[key] = [] # Create the list if we haven't seen this variable yet
+                    self.derived_series[key] = [None] * (n_logged - 1) # pad the timesteps before it first appeared
                 self.derived_series[key].append(value)
+        for series in self.derived_series.values():
+            if len(series) < n_logged:
+                series.append(None)
+
+    # keep what a non-terminal event recorded
+    def record(self, values: dict):
+        self.records.update(values)
 
     # record an event with the appropriate timestep
     def log_event(self, t: float, event_type: str, message: str):
-        # PHASE_TRANSITION and any ABORT_* event get logged the same way
-        if event_type == "PHASE_TRANSITION" or event_type.startswith("ABORT"): 
+        # PHASE_TRANSITION, EVENT (v1.6.6, non-terminal) and any ABORT_* event get logged the same way
+        if event_type in ("PHASE_TRANSITION", "EVENT") or event_type.startswith("ABORT"): 
             self.events_log.append({
                 "t": t,
                 "event_type": event_type,
@@ -196,6 +206,7 @@ class History:
             "peak_thrust_to_weight": (peak_thrust / (initial_mass * 9.80665)) if (initial_mass > 0 and peak_thrust > 1) else None,
             "altitude_gain": (max(sy_R) - launch_alt) if sy_R else 0.0,
             "reached_operating_point": reached_operating_point,
+            "rail_departure_speed": self.records.get("rail_departure_speed"),
         }
     
     
@@ -209,8 +220,7 @@ class History:
         #### convert time series lists to NumPy arrays for vectorized math
         t = np.array(self.time_series["time"])
         phases = np.array(self.time_series.get("phase", [None] * len(t)))
-        n_v = np.array(self.time_series["n_v"]) # vapor moles in tank
-        n_l = np.array(self.time_series["n_l"]) # liquid moles 
+        n_T = np.array(self.time_series["n_T"]) # oxidizer moles in the tank
         p_C = np.array(self.time_series["p_C"]) # chamber pressure
         r_f = np.array(self.time_series["r_f"]) # inner fuel radius
         m_o_c = np.array(self.time_series["m_o"]) # ox mass
@@ -219,6 +229,7 @@ class History:
         F_thrust = self._derived_array("F_thrust", len(t), 0.0) # thrust
         OF = self._derived_array("OF", len(t), np.nan) # OF ratio
         T_c = self._derived_array("T_c", len(t), np.nan) # chamber temp
+        ideal_gas_residual = self._derived_array("ideal_gas_residual", len(t), np.nan) # chamber p vs. gas held
         sx_R = np.array(self.time_series["sx_R"]) # horizontal distance from launchsite
         sy_R = np.array(self.time_series["sy_R"]) # altitude
         vx_R = np.array(self.time_series["vx_R"]) # horizontal velocity
@@ -231,7 +242,7 @@ class History:
         ri = self.static_data
         launch_alt = ri.get("launch_site_altitude_asl", 0.0)
         ox_mass_initial = ri.get("tank_oxidizer_mass", 0.0)
-        n_ox_0 = float(n_v[0] + n_l[0]) if len(n_v) > 0 else 0.0
+        n_ox_0 = float(n_T[0]) if len(n_T) > 0 else 0.0
         W_o = ox_mass_initial / n_ox_0 if n_ox_0 > 0 else 0.044013
 
         R_f = ri.get("chamber_fuel_external_radius", 0.0)
@@ -242,10 +253,6 @@ class History:
             fuel_mass_initial = ri.get("chamber_fuel_mass", math.pi * rho_f * L_f * (R_f**2 - float(r_f[0])**2))
         else:
             fuel_mass_initial = 0.0
-
-        #### categorize phase groups
-        BURN_PHASES = {"phase_1", "phase_2", "phase_3", "phase_4a", "phase_4c"}
-        ALL_PHASES = ["phase_1", "phase_2", "phase_3", "phase_4a", "phase_4c", "phase_5", "phase_6", "phase_7"]
 
         burn_mask = np.isin(phases, list(BURN_PHASES))
         burn_indices = np.where(burn_mask)[0]
@@ -258,7 +265,7 @@ class History:
         
         pad_T_W = self.launch_metrics()["peak_thrust_to_weight"]
 
-        n_ox_burnout = float(n_v[burnout_idx] + n_l[burnout_idx]) if burnout_idx >= 0 else n_ox_0
+        n_ox_burnout = float(n_T[burnout_idx]) if burnout_idx >= 0 else n_ox_0
         ox_consumed = (n_ox_0 - n_ox_burnout) * W_o
         
         r_f_burnout = float(r_f[burnout_idx]) if burnout_idx >= 0 else (float(r_f[0]) if len(r_f) > 0 else 0.0)
@@ -273,16 +280,33 @@ class History:
         propellant_consumed = ox_consumed + fuel_consumed
         specific_impulse = (total_impulse / (g0 * propellant_consumed)) if propellant_consumed > 1e-9 else 0.0
 
-        # c* is only meaningful once there is actually gas in the chamber. ignore portions of the run where CV5 assumes 1000 m/s
-        combusting = burn_mask & (m_o_c >= 1e-4) & (m_f_c >= 1e-4)
+        combusting = np.isin(phases, list(COMBUSTION_PHASES))
         # logged series is the real c*
         eta_cstar = ri.get("chamber_cstar_efficiency", 1.0) or 1.0
         average_cstar_actual = self._time_average(t, cstar, combusting)
         average_cstar_theoretical = ((average_cstar_actual / eta_cstar) if average_cstar_actual is not None else None)
 
+        # flight figures
+        flight = ri.get("CV_models", {}).get("CV6_trajectory") != "static_fire"
+        speed = np.sqrt(vx_R**2 + vy_R**2)
+        mach = self._derived_array("mach_number", len(t), np.nan)
+        flight_figures = {
+            "pad_thrust_to_weight": pad_T_W,
+            "peak_acceleration": peak_acceleration,
+            "rail_departure_time": self.records.get("rail_departure_time"),
+            "rail_departure_speed": self.records.get("rail_departure_speed"),
+            "max_speed": float(np.max(speed)) if len(speed) > 0 else 0.0,
+            "max_mach_number": self._safe_max(mach, np.ones(len(t), dtype=bool)),
+            "apogee_asl": float(np.max(sy_R)) if len(sy_R) > 0 else 0.0,
+            "apogee_agl": (float(np.max(sy_R)) - launch_alt) if len(sy_R) > 0 else 0.0,
+            "landing_downrange": float(abs(sx_R[-1])) if len(sx_R) > 0 else 0.0,
+        }
+        if not flight:
+            flight_figures = dict.fromkeys(flight_figures)
+
         #### calculate per-phase mtrics
         by_phase = {}
-        for phase_name in ALL_PHASES:
+        for phase_name in PHASE_ORDER:
             mask = (phases == phase_name)
             if not mask.any():
                 continue
@@ -302,7 +326,7 @@ class History:
 
             if phase_name in BURN_PHASES:
                 phase_impulse = self._integrate_time_series(t, F_thrust, mask)
-                phase_ox_consumed = (float(n_v[idx[0]] + n_l[idx[0]]) - float(n_v[idx[-1]] + n_l[idx[-1]])) * W_o
+                phase_ox_consumed = (float(n_T[idx[0]]) - float(n_T[idx[-1]])) * W_o
                 phase_fuel_consumed = math.pi * rho_f * L_f * (float(r_f[idx[-1]])**2 - float(r_f[idx[0]])**2)
 
                 entry.update({
@@ -326,15 +350,12 @@ class History:
                 "average_thrust": (total_impulse / burntime) if burntime > 0 else 0.0,
                 "peak_chamber_pressure": self._safe_max(p_C, burn_mask) or 0.0,
                 "peak_chamber_temperature": self._safe_max(T_c, burn_mask),
+                "max_ideal_gas_residual": self._safe_max(ideal_gas_residual, burn_mask),
                 "average_OF_ratio": self._mass_ratio_OF(ox_consumed, fuel_consumed, OF, burn_mask),
-                "peak_acceleration": peak_acceleration,
                 "specific_impulse": specific_impulse,
                 "average_cstar_actual": average_cstar_actual,
                 "average_cstar_theoretical": average_cstar_theoretical,
-                "pad_thrust_to_weight": pad_T_W,
-                "apogee_asl": float(np.max(sy_R)) if len(sy_R) > 0 else 0.0,
-                "apogee_agl": (float(np.max(sy_R)) - launch_alt) if len(sy_R) > 0 else 0.0,
-                "landing_downrange": float(abs(sx_R[-1])) if len(sx_R) > 0 else 0.0,
+                **flight_figures,
                 "ox_mass_available": ox_mass_initial,
                 "fuel_mass_available": fuel_mass_initial,
                 "ox_mass_consumed": float(ox_consumed),

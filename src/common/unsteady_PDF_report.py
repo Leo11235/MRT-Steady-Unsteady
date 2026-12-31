@@ -67,6 +67,7 @@ def _styles():
 ####### labels & units
 from src.common import output_registry as _outputs
 from src.common import unit_labels as _unit_labels
+from src.common import phases as _phases
 
 try:
     from src.ui.app import field_registry as _registry
@@ -187,6 +188,8 @@ def _fmt(value):
         if magnitude >= 1:
             return f"{value:,.3f}"
         return f"{value:.4g}"
+    if isinstance(value, dict) and "name" in value: # v1.6.14: a drag curve reads as its name
+        return str(value["name"])
     return str(value)
 
 # reportlab parses a small XML dialect, so these three must be escaped
@@ -253,16 +256,8 @@ PERF_CATEGORIES = [
     ("Propellant", ["ox_mass_available", "ox_mass_consumed", "ox_mass_remaining", "fuel_mass_available", "fuel_mass_consumed", "fuel_mass_remaining", "total_propellant_available", "total_propellant_consumed"]),
 ]
 
-PHASE_LABELS = {
-    "phase_1": "1 -- Ignition", 
-    "phase_2": "2 -- Liquid blowdown",
-    "phase_3": "3 -- Gaseous blowdown", 
-    "phase_4a": "4a -- Vapour purge",
-    "phase_4c": "4c -- Dry blowdown", 
-    "phase_5": "5 -- Coast",
-    "phase_6": "6 -- Drogue descent", 
-    "phase_7": "7 -- Main descent",
-}
+# the shared labels, with a dash instead of the colon the plots use
+PHASE_LABELS = {phase: label.replace(": ", " -- ", 1) for phase, label in _phases.PHASE_LABELS.items()}
 
 
 def _inputs_by_cv(rocket_inputs: dict, units: "_Units"):
@@ -377,7 +372,7 @@ def generate_report(run_dir,
 
     run_dir = Path(run_dir)
     if results is None:
-        results = json.loads((run_dir / "sim_data.json").read_text(encoding="utf-8"))
+        results = _phases.upgrade_phase_names(json.loads((run_dir / "sim_data.json").read_text(encoding="utf-8")))
 
     native = _native_system_of(results)
     units = _Units(system or native, native)

@@ -49,6 +49,7 @@ be documented with their sources.
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 from dataclasses import dataclass
@@ -101,9 +102,13 @@ class FieldSpec:
         """Pre-filled value as a [value, unit] pair, or None for a blank field.
 
         Read from default_inputs.jsonc rather than stored here, so the values
-        stay data and can carry their own documentation.
+        stay data and can carry their own documentation. v1.6.14: an optional
+        unsteady input starts on the default the backend schema gives it (the
+        rail, the launch-day air, the nozzle losses), so the form shows what a
+        blank would have used.
         """
-        return default_inputs.default_for(self.key)
+        found = default_inputs.default_for(self.key)
+        return found if found is not None else _schema_optional_defaults().get(self.key)
 
     @property
     def unit_options(self) -> list[str]:
@@ -128,22 +133,9 @@ REGRESSION = vc.REGRESSION_COEFFICIENT
 # and this is the only documentation these inputs get in-app. Shared by steady and
 # unsteady, which spell the key differently but mean the same quantity.
 _REGRESSION_HELP = (
-    "The 'a' in r_dot = a*G_ox^n. Paraffin with N2O is about 0.132 in the default "
-    "convention.\n\n"
-    "UNITS: a has no fixed unit. It absorbs whatever is left after dividing a speed by "
-    "a flux raised to n, so its dimensions move whenever n moves. At n = 0.555 they "
-    "come out as m^2.11 kg^-0.555 s^-0.445, which is why no paper quotes it that way. "
-    "The dropdown picks a CONVENTION instead: a rate unit paired with a flux unit, "
-    "which is how papers do quote it. Read 0.132 in '(mm/s)/(kg/m2/s)^n' as: feed G_ox "
-    "in kg/m2/s and r_dot comes out in mm/s.\n\n"
-    "The two metric conventions convert by a flat 1 and 1e-3 whatever n is. The "
-    "imperial one slides with n, from 9.58e-4 at n = 0.5 to 4.97e-4 at n = 0.6, so set "
-    "n before you touch a. Switching convention reconverts using whatever n currently "
-    "holds.\n\n"
-    "Changing n does not change the number in this box, but it does change what that "
-    "number means, so copy a and n from a paper together. The default was also fitted "
-    "against OXIDIZER flux, not total flux; a value fitted against total flux will not "
-    "transfer even with the units right."
+    "The 'a' in r_dot = a*G_ox^n. Paraffin with N2O is about 0.132 in the default convention.\n\n"
+    "UNITS: 'a' has no fixed unit, instead absorbing whatever is left after dividing a speed by a flux raised to n. For n = 0.555, 'a' has units [m^2.11 kg^-0.555 s^-0.445]. Conventionally, 'a' has a rate unit paired with a flux unit, resulting in '(mm/s)/(kg/m^2*s)^n.'\n\n"
+    "IMPORTANT: Changing the regression exponent 'n' does not change the number in this box, but it does change what that number means, so copy a and n from your research together. The default was also fitted against OXIDIZER flux, not total flux; a value fitted against total flux will not transfer even with the correct units."
 )
 
 
@@ -166,7 +158,7 @@ _STEADY: tuple[FieldSpec, ...] = (
     FieldSpec("regression_rate_scaling_coefficient", "Regression coefficient (a)", REGRESSION,
               _REGRESSION_HELP),
     FieldSpec("regression_rate_exponent", "Regression exponent (n)", DIMENSIONLESS,
-              "The 'n' in r_dot = a*G^n. Paraffin with N2O is around 0.555."),
+              "The 'n' in r_dot = a*G^n. Paraffin with N2O is around 0.555. See regression coefficient description above if you are considering changing this value. "),
     FieldSpec("liquid_oxidizer_type", "Liquid oxidizer", DIMENSIONLESS,
               "Oxidizer species, looked up in the PROPEP tables.",
               value_type="text", choices=("NITROUS OXIDE",)),
@@ -191,11 +183,9 @@ _STEADY: tuple[FieldSpec, ...] = (
 
     # hotfire alternates: fill exactly one
     FieldSpec("fuel_mass", "Fuel mass", "mass",
-              "Total solid fuel loaded. Fill this OR the initial internal fuel "
-              "diameter, not both."),
+              "Total solid fuel loaded."),
     FieldSpec("initial_internal_fuel_diameter", "Initial internal fuel diameter", "length",
-              "Initial fuel port diameter. Fill this OR the fuel mass, not "
-              "both."),
+              "Initial fuel port diameter."),
 )
 
 
@@ -211,17 +201,17 @@ _UNSTEADY: tuple[FieldSpec, ...] = (
               "Initial N2O bulk temperature."),
     FieldSpec("tank_oxidizer_mass", "Oxidizer mass", "mass",
               "Total oxidizer mass."),
-    FieldSpec("tank_ullage_fraction", "Ullage fraction", DIMENSIONLESS,
-              "Fraction of tank volume that is gas at t=0, from 0 to 1. Fill "
-              "this OR the internal length, not both."),
+    FieldSpec("tank_ullage_factor", "Ullage factor", DIMENSIONLESS,
+              "Vapor volume over liquid volume at t=0. 0.10 means the tank is one eleventh vapor."),
+    # v1.6.14: backend only (UI_HIDDEN_FIELDS); kept so results and old presets still have a label for it
+    FieldSpec("tank_ullage_volume_fraction", "Ullage volume fraction (V_v/V_T)", DIMENSIONLESS,
+              "Share of the tank's volume that is vapor at t=0, from 0 to below 1."),
     FieldSpec("tank_internal_length", "Internal length", "length",
-              "Full internal length, including end caps. Fill this OR the "
-              "ullage fraction, not both."),
+              "Full internal length, including end caps."),
 
     # ---- CV2 valve ----
     FieldSpec("valve_time_constant", "Time constant", "time",
-              "How long the linear ramp takes to go fully open. 0 means "
-              "instantaneous. \nWARNING: Slow valves with an opening time of above ~0.05s can destabilise the solver."),
+              "How long the valve takes to fully open."),
     FieldSpec("sigmoid_half_time", "Sigmoid half-time", "time",
               "Time at which the sigmoid valve reaches 50 percent open."),
     FieldSpec("sigmoid_steepness", "Sigmoid steepness", DIMENSIONLESS,
@@ -229,14 +219,24 @@ _UNSTEADY: tuple[FieldSpec, ...] = (
 
     # ---- CV3 injector ----
     FieldSpec("injector_discharge_coefficient", "Discharge coefficient", DIMENSIONLESS,
-              "Injector discharge coefficient. MRT's injectors run 0.6 to 0.85."),
+              "Injector discharge coefficient. (Usually 0.6 to 0.85.)"),
     FieldSpec("injector_number_of_holes", "Number of holes", DIMENSIONLESS,
               "Total number of orifices in the injector plate.",
               value_type="int"),
     FieldSpec("injector_hole_diameter", "Hole diameter", "length",
               "Diameter of one injector hole."),
     FieldSpec("feed_pressure_loss", "Feed pressure loss", "pressure",
-              "Static pressure lost upstream of the injector, across the feed lines and valve."),
+              "Constant static pressure lost upstream of the injector, across the feed lines and valve."),
+    FieldSpec("feed_pressure_loss_fraction", "Feed pressure loss fraction", DIMENSIONLESS,
+              "Share of the tank-to-chamber pressure drop lost in the feed lines and valve, from 0 to below 1. May beat a constant feed pressure loss, which understates the mass flow through a feed late into the burn. (MRT hotfires usually around 0.21 to 0.34.)"),
+
+    # ---- CV5 nozzle (optional, v1.6.5) ----
+    FieldSpec("nozzle_divergence_half_angle", "Divergence half-angle", "angle",
+              "Half-angle of the conical diverging section; sets the divergence loss (1 + cos a)/2. "),
+    FieldSpec("nozzle_divergence_length", "Divergence length", "length",
+              "Axial length of the diverging section, throat to exit; the half-angle is worked out from it. "),
+    FieldSpec("nozzle_efficiency", "Nozzle efficiency", DIMENSIONLESS,
+              "Thrust multiplier for nozzle losses other than divergence: friction, heat transfer, two-phase flow. Usually 0.95 to 0.99."),
 
     # ---- CV4 chamber ----
     FieldSpec("chamber_fuel_length", "Fuel length", "length",
@@ -261,23 +261,21 @@ _UNSTEADY: tuple[FieldSpec, ...] = (
     FieldSpec("post_chamber_length", "Post-chamber length", "length",
               "Length of the empty volume between the grain and the throat."),
     FieldSpec("chamber_fuel_mass", "Fuel mass", "mass",
-              "Total solid fuel loaded. Fill this OR the internal diameter, not both."),
+              "Total solid fuel loaded."),
     FieldSpec("chamber_fuel_internal_diameter", "Fuel internal diameter", "length",
-              "Initial fuel port diameter. Fill this OR the fuel mass, not both."),
+              "Initial fuel port diameter."),
 
     # ---- CV5 nozzle ----
     FieldSpec("nozzle_throat_diameter", "Throat diameter", "length",
-              "Nozzle throat diameter. Sets the chamber pressure for a given "
-              "mass flow, so it is the single most sensitive nozzle input."),
+              "Nozzle throat diameter. Sets the chamber pressure for a given mass flow."),
     FieldSpec("nozzle_exit_diameter", "Exit diameter", "length",
-              "Nozzle exit-plane diameter. Together with the throat this sets "
-              "the expansion ratio, and so the altitude the nozzle suits."),
+              "Nozzle exit-plane diameter. Together with the throat this sets the expansion ratio, and so the altitude the nozzle best suits."),
 
     # ---- CV6 trajectory ----
     FieldSpec("rocket_dry_mass", "Dry mass", "mass",
               "The mass of the rocket without any propellant."),
-    FieldSpec("rocket_drag_coefficient", "Drag coefficient", DIMENSIONLESS,
-              "Rocket drag coefficient. Slender rockets sit around 0.5 to 0.7."),
+    FieldSpec("rocket_drag_coefficient", "Drag coefficient (low speed)", DIMENSIONLESS,
+              "Rocket drag coefficient at low speed, such as OpenRocket's value near Mach 0.3."),
     FieldSpec("rocket_outer_diameter", "Outer diameter", "length",
               "Rocket maximum outer diameter."),
     FieldSpec("rocket_launch_angle", "Launch angle", "angle",
@@ -293,7 +291,23 @@ _UNSTEADY: tuple[FieldSpec, ...] = (
     FieldSpec("main_parachute_diameter", "Main diameter", "length",
               "Main parachute canopy diameter."),
     FieldSpec("launch_site_altitude_asl", "Launch site altitude ASL", "distance",
-              "Launch-site elevation above sea level."),
+              "Launch-site (or test-site) elevation above sea level."),
+    # v1.6.6: optional, apart from the drag curve, which is the alternative to the drag coefficient
+    FieldSpec("rail_length", "Rail length", "distance",
+              "Length of the launch rail."),
+    FieldSpec("rail_button_height", "Rail button height", "distance",
+              "Height of the upper rail button above the nozzle exit. The rocket leaves the rail when the button passes the top, so it travels the rail length minus this."),
+    FieldSpec("launch_air_temperature", "Launch-day air temperature", "temperature",
+              "Air temperature at the site on the day. Shifts the standard-atmosphere profile; warmer air is thinner, so the rocket flies higher."),
+    # v1.6.14: the dropdown beside the drag coefficient (widgets/drag_curve_picker.py); the value is the curve itself
+    FieldSpec("rocket_drag_curve", "Drag curve", DIMENSIONLESS,
+              "Optional, instead of the number on the left. Pick a curve you imported before, or import a CSV of "
+              "drag coefficient against Mach number. That can be an OpenRocket simulation export with Mach number "
+              "and Drag coefficient ticked (tick Thrust too for separate motor-on and motor-off drag), or a table "
+              "with columns Mach, Cd. The curve is saved in the preset. Drag force uses the area from 'Outer "
+              "diameter', so make sure it matches OpenRocket's reference diameter (by default its largest body "
+              "diameter), or the drag will be off by the ratio of the two areas.",
+              value_type="curve"),
 )
 
 
@@ -304,53 +318,83 @@ _UNSTEADY: tuple[FieldSpec, ...] = (
 # Which models exist per CV comes from the schema.  These two say how to show
 # them: a display name, and a paragraph explaining what the model assumes.
 
-MODEL_LABELS: dict[str, str] = {
-    "saturated_equilibrium": "Saturated equilibrium",
-    "linear":                "Linear",
-    "sigmoid":               "Sigmoid",
-    "instant":               "Instant",
-    "SPI":                   "SPI",
-    "0D_quasi_steady":       "0D quasi-steady",
-    "1D_frozen":             "1D frozen",
-    "2dof":                  "2-DOF",
+# v1.6.7: the overall physics model (a simulation setting), wire name -> what the Sim settings tab shows
+PHYSICS_MODEL_LABELS: dict[str, str] = {
+    "two_phase_equilibrium": "Two-phase equilibrium",
+    "polytropic_incompressible": "Polytropic incompressible",
+    "custom": "Custom",
 }
+
+PHYSICS_MODEL_DESCRIPTIONS: dict[str, str] = {
+    "two_phase_equilibrium":
+        "A saturated-equilibrium tank, smoothstep valve, NHNE/HEM injector, a 0D chamber with a c* efficiency, a frozen nozzle with divergence loss and an efficiency factor, and a 2-DOF flight off a launch rail, with Mach-dependent drag in the launch-day atmosphere. Main difference from the polytropic incompressible model is that the tank stays in equilibrium and the injector handles N2O boiling as it flows.",
+    "polytropic_incompressible":
+        "Jean-Philyppe's 2023 model: a polytropic vapour tank, instant valve, SPI injector with a constant feed loss, ideal combustion and an ideal nozzle, and 1-D flight with a constant drag coefficient in the standard atmosphere, at the dry mass once the engine is off.",
+    "custom":
+        "Each control volume uses the model chosen on its own tab.",
+}
+
+
+def physics_model_label(wire: str) -> str:
+    return PHYSICS_MODEL_LABELS.get(wire, wire)
+
+
+def physics_model_wire(label: str) -> str:
+    return next((wire for wire, shown in PHYSICS_MODEL_LABELS.items() if shown == label), label)
+
+
+def physics_model_description(wire: str) -> str:
+    return PHYSICS_MODEL_DESCRIPTIONS.get(wire, "")
+
+
+MODEL_LABELS: dict[str, str] = {
+    "static_fire":                 "Static fire",
+    "saturated_equilibrium":       "Saturated equilibrium",
+    "joel_polytropic":             "Polytropic vapour (Joel)",
+    "smoothstep":                  "Smoothstep",
+    "linear":                      "Linear",
+    "sigmoid":                     "Sigmoid",
+    "instant":                     "Instant",
+    "SPI":                         "SPI",
+    "NHNE":                        "NHNE / HEM",
+    "0D_quasi_steady":             "0D quasi-steady",
+    "1D_frozen":                   "1D frozen",
+    "2dof":                        "2-DOF",
+    "joel_1dof":                   "1-DOF",
+}
+
+# v1.6.14: in the backend, not the form. The ullage volume fraction says what the ullage factor says, and the linear
+# and sigmoid valves stay for configs that use them. A loaded preset that uses a hidden model still shows it.
+UI_HIDDEN_FIELDS = frozenset({"tank_ullage_volume_fraction"})
+UI_HIDDEN_MODELS = frozenset({"linear", "sigmoid"})
 
 MODEL_DESCRIPTIONS: dict[str, str] = {
     "saturated_equilibrium":
-        "Treats the tank contents as liquid and vapour N2O in constant phase "
-        "equilibrium. Tank pressure follows the saturation curve at the "
-        "current temperature, and both the liquid and vapour-only blowdown "
-        "regimes are handled automatically as the tank empties.",
+        "Liquid and vapour N2O in phase equilibrium inside adiabatic walls; the tank pressure follows the saturation curve. The outlet draws liquid, then a blend of liquid and two-phase mixture as the level reaches it, then mixture alone.",
+    "joel_polytropic":
+        "Joel's tank. While there is liquid it is the same saturated equilibrium, with the outlet drawing liquid alone. Once the liquid is gone, the vapour expands along a polytropic process, with the compressibility factor and exponent frozen at that moment.",
+    "smoothstep":
+        "The valve opens along a smooth S-curve, from closed at t=0 to fully open at t=(time constant).",
     "linear":
-        "The valve opens linearly from closed to fully open over the time "
-        "constant.",
+        "The valve opens linearly from closed to fully open over the time constant.",
     "sigmoid":
-        "The valve opens along a logistic curve centred on the half-time. "
-        "Steepness controls how sharp the transition is, with high values "
-        "approaching a step. More realistic for solenoid and pilot-operated "
-        "valves that ease in and out.",
+        "The valve opens along a logistic curve centred on the half-time. Steepness controls how sharp the transition is, with high values approaching a step.",
     "instant":
-        "The valve is fully open at t=0. No opening transient at all.",
+        "The valve is fully open from t=0, with no opening transient.",
     "SPI":
-        "Single-phase incompressible. Treats the upstream N2O as pure liquid "
-        "across the injector, which holds while the tank still has liquid. "
-        "Vapour-phase flow falls back to a choked-flow relation.",
+        "Single-phase incompressible flow. Each stream the outlet feeds (liquid, then two-phase mixture) flows through the orifices as an incompressible fluid at its own density. It ignores flashing in the orifice, so it overpredicts the flow of a saturated liquid.",
+    "NHNE":
+        "Two-phase injector flow. The liquid follows Dyer's non-homogeneous non-equilibrium model, which sits between the incompressible limit and the homogeneous equilibrium limit (which chokes). The two-phase mixture drawn late in the burn flows as a homogeneous equilibrium fluid. The discharge coefficient then covers only the orifice's own losses.",
     "0D_quasi_steady":
-        "Treats the chamber as one well-mixed control volume at instantaneous "
-        "chemical equilibrium. Combustion properties come from CEA at the "
-        "current pressure and O/F, and fuel regresses radially as "
-        "r_dot = a*G^n. Pre- and post-chamber volumes add gas storage and damp "
-        "pressure transients.",
+        "The chamber as one well-mixed volume at chemical equilibrium. Combustion properties come from CEA at the current pressure and O/F, scaled by the c* efficiency, and the fuel port regresses as r_dot = a*G_ox^n. The pre- and post-chamber volumes store gas and damp pressure transients. Once the fuel is gone, the tank's leftover oxidizer purges through the chamber and nozzle.",
     "1D_frozen":
-        "One-dimensional isentropic expansion with frozen chemistry, so the "
-        "exhaust composition is fixed at the throat and does not recombine "
-        "downstream. Detects under-expanded, ideal and over-expanded flow, "
-        "including separation in heavily over-expanded cases.",
+        "One-dimensional isentropic expansion with the gas composition frozen at the chamber's, so the exhaust does not recombine on its way out. Handles under-expanded, ideal and over-expanded flow, including flow separation in a heavily over-expanded nozzle. The divergence loss and nozzle efficiency (locked, under Advanced) scale the thrust.",
     "2dof":
-        "Two-degree-of-freedom point mass, vertical and downrange. Uses a "
-        "fixed drag coefficient times frontal area, standard-atmosphere "
-        "density and altitude-dependent gravity. Drogue deploys at apogee, "
-        "main at the specified AGL altitude.",
+        "Two-degree-of-freedom point mass, vertical and downrange. The rocket starts on the launch rail; once off it, the thrust follows the velocity, so gravity bends the path over (a gravity turn). Drag is the low-speed drag coefficient scaled with Mach number by a generic curve, or an imported drag curve, in the launch-day atmosphere, and gravity weakens with altitude. The drogue opens at apogee, the main at its set altitude.",
+    "joel_1dof":
+        "Joel's flight. The rocket moves along a straight line at the launch angle until apogee, then falls straight down under its parachutes, still feeling its own drag, at the dry mass once the engine is off. Constant drag coefficient, standard atmosphere, gravity weakening with altitude. The rail length only sets where the rail departure speed is read.",
+    "static_fire":
+        "The rocket is held at the test site, as on a test stand: the engine runs in the site's ambient air, and the run ends when it stops. No trajectory.",
 }
 
 
@@ -434,10 +478,10 @@ def _read_jsonc(path: Path) -> dict:
 
 
 def _flatten(items) -> list[str]:
-    """Schema lists nest one level for alternate-field pairs."""
+    """Schema lists nest one level: a list is an alternate-field group, a dict (v1.6.5) an optional group."""
     out: list[str] = []
     for item in items:
-        out.extend(item) if isinstance(item, list) else out.append(item)
+        out.extend(item) if isinstance(item, (list, dict)) else out.append(item)
     return out
 
 
@@ -450,6 +494,39 @@ def unsteady_schema_keys() -> dict[tuple[str, str], list[str]]:
     return {(cv, model): _flatten(keys)
             for cv, models in schema.items()
             for model, keys in models.items()}
+
+
+def unsteady_schema_optional() -> dict[tuple[str, str], list[dict]]:
+    """{(cv, model): [optional groups]}, each group {key: default or None}: fill at most one key, and a blank
+    group takes its defaults (v1.6.5)."""
+    schema = _read_jsonc(_UNSTEADY_SCHEMA)
+    return {(cv, model): [entry for entry in keys if isinstance(entry, dict)]
+            for cv, models in schema.items() for model, keys in models.items()}
+
+
+@functools.lru_cache(maxsize=1)
+def _schema_optional_defaults() -> dict:
+    """{key: default pair} for every optional unsteady input whose schema group names a default (v1.6.14)"""
+    found: dict = {}
+    for groups in unsteady_schema_optional().values():
+        for group in groups:
+            for key, value in group.items():
+                if value is not None:
+                    found.setdefault(key, value)
+    return found
+
+
+def unsteady_schema_alternates() -> dict[str, list[tuple[str, ...]]]:
+    """{cv: [groups]}: the alternate-field groups (fill exactly one) the backend schema lists for each CV, from
+    whichever of the CV's models names them.  v1.6.4: replaces a hand-kept copy in backend_bridge."""
+    schema = _read_jsonc(_UNSTEADY_SCHEMA)
+    groups: dict[str, list[tuple[str, ...]]] = {}
+    for cv, models in schema.items():
+        for keys in models.values():
+            for entry in keys:
+                if isinstance(entry, list) and tuple(entry) not in groups.setdefault(cv, []):
+                    groups[cv].append(tuple(entry))
+    return {cv: g for cv, g in groups.items() if g}
 
 
 def steady_schema_keys() -> dict[str, list[str]]:
@@ -520,9 +597,10 @@ def check_registry_covers_schema() -> list[str]:
             problems.append(f"{spec.key!r}: default should be a [value, unit] pair")
         elif not vc.is_known_unit(default[1]):
             problems.append(f"{spec.key!r}: default unit {default[1]!r} is unknown")
-        elif vc.category_of(default[1]) != spec.category:
+        elif spec.unit_options and default[1] not in spec.unit_options:
+            # v1.6.14: the field has to offer the default's unit (a "distance" field offers m, which is filed as a length)
             problems.append(
-                f"{spec.key!r}: default unit {default[1]!r} is "
-                f"{vc.category_of(default[1])}, not {spec.category}")
+                f"{spec.key!r}: default unit {default[1]!r} is not one of "
+                f"the {spec.category} units the field offers")
 
     return problems

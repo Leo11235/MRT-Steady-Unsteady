@@ -67,10 +67,10 @@ class _RunRow(ctk.CTkFrame):
                          border_width=2, border_color=theme.CARD_BG)
         self._selected = False
 
-        self._name = ctk.CTkLabel(
+        self._title = ctk.CTkLabel(
             self, text=name, anchor="w", justify="left",
             font=ctk.CTkFont(size=_ROW_SIZE, weight="bold"))
-        self._name.pack(fill="x", padx=theme.PAD_S, pady=(theme.PAD_XS, 0))
+        self._title.pack(fill="x", padx=theme.PAD_S, pady=(theme.PAD_XS, 0))
 
         self._when = ctk.CTkLabel(
             self, text=when, anchor="w", justify="left",
@@ -82,7 +82,7 @@ class _RunRow(ctk.CTkFrame):
         # carry the same bindings. Tk sends Double-Button-1 INSTEAD of the
         # second Button-1 when both are bound, so a double click selects once
         # and then opens, using the system's own double-click interval.
-        for widget in (self, self._name, self._when):
+        for widget in (self, self._title, self._when):
             widget.bind("<Button-1>", lambda _event: on_select(), add="+")
             widget.bind("<Double-Button-1>", lambda _event: on_open(), add="+")
             widget.bind("<Enter>", lambda _event: self._paint(hover=True), add="+")

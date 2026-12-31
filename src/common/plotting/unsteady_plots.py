@@ -77,6 +77,7 @@ from src.common.phases import (       # noqa: F401
     PHASE_LABELS,
     BURN_PHASES,
     DESCENT_PHASES,
+    upgrade_phase_names,
 )
 
 
@@ -389,7 +390,7 @@ def _load_results(json_filename: str, json_filepath=None) -> dict:
         raise FileNotFoundError(f"Results file not found: {full_path}")
     print(f"Loading: {full_path}")
     with open(full_path, "r", encoding="utf-8") as f:
-        return json.load(f)
+        return upgrade_phase_names(json.load(f))
 
 
 def _nth_recent_results_file(n: int = 0) -> tuple[str, Path]:
@@ -640,12 +641,16 @@ def _draw_scorecard(ax, overall: dict, meta: dict):
 _INPUT_GROUPS = [
     ("Launch site", [
         ("launch_site_altitude_asl", "Altitude ASL", "m", 1),
+        ("launch_air_temperature", "Air temperature", "K", 2),
+        ("rail_length", "Rail length", "m", 2),
+        ("rail_button_height", "Rail button height", "m", 2),
     ]),
     ("Tank (CV1)", [
         ("tank_internal_radius",  "Internal radius",   "m",     4),
         ("tank_temperature",  "Initial temp",      "K",     2),
         ("tank_oxidizer_mass", "Ox mass loaded",    "kg",    3),
-        ("tank_ullage_fraction",    "Ullage fraction",   "",      3),
+        ("tank_ullage_factor",      "Ullage factor V_v/V_l", "",  3),
+        ("tank_ullage_volume_fraction", "Ullage V_v/V_T",  "",      3),
         ("tank_internal_length",  "Internal length",   "m",     3),
     ]),
     ("Valve (CV2)", [
@@ -856,14 +861,13 @@ def _draw_warnings_table(ax, warnings):
         ax.text(0.5, 0.5, "No warnings triggered.", ha="center", va="center",
                 transform=ax.transAxes, color="#888888")
         return
-    headers = ["Warning", "Severity", "Occurrences", "Message"]
+    # v1.6.12: no Occurrences column; only the per-step CEA warnings filled it, and those are gone
+    headers = ["Warning", "Severity", "Message"]
     rows, severities = [], []
     for warning_name, w in triggered.items():
         severities.append(w.get("severity", "—"))
-        rows.append([warning_name, severities[-1],
-                     _fmt(w.get("num_occurences"), "", 0),
-                     (w.get("message") or "")[:200]])
-    table = ax.table(cellText=rows, colLabels=headers, colWidths=[0.22, 0.10, 0.10, 0.58],
+        rows.append([warning_name, severities[-1], (w.get("message") or "")[:200]])
+    table = ax.table(cellText=rows, colLabels=headers, colWidths=[0.24, 0.10, 0.66],
                      cellLoc="left", loc="upper left", bbox=[0.0, 0.0, 1.0, 0.94])
     table.auto_set_font_size(False); table.set_fontsize(9)
     for (r, c), cell in table.get_celld().items():
@@ -922,10 +926,8 @@ def make_injector_mass_flow_plot(sim_results: dict) -> Figure:
     elif "n_dot_ox" in data:
         n_dot = _arr(data, "n_dot_ox")
         flat = _flatten_inputs(sim_results.get("static", {}).get("rocket_inputs", {}))
-        n_v0 = _arr(data, "n_v")[0] if len(_arr(data, "n_v")) else 0.0
-        n_l0 = _arr(data, "n_l")[0] if len(_arr(data, "n_l")) else 0.0
+        n_ox0 = _arr(data, "n_T")[0] if len(_arr(data, "n_T")) else 0.0
         ox_mass0 = flat.get("tank_oxidizer_mass", 0.0)
-        n_ox0 = n_v0 + n_l0
         W_o = ox_mass0 / n_ox0 if n_ox0 > 0 else 0.044013
         raw = n_dot * W_o
         label = "n_dot_ox · W_o [kg/s]"
@@ -956,7 +958,15 @@ def make_injector_mass_flow_plot(sim_results: dict) -> Figure:
     return fig
 
 
-def make_kinematics_plot(sim_results: dict) -> Figure:
+def _static_fire(sim_results: dict) -> bool:
+    """v1.6.6: a static fire holds the rocket at the site, so it has no flight to plot"""
+    models = sim_results.get("static", {}).get("rocket_inputs", {}).get("CV_models", {})
+    return models.get("CV6_trajectory") == "static_fire"
+
+
+def make_kinematics_plot(sim_results: dict) -> Optional[Figure]:
+    if _static_fire(sim_results):
+        return None
     data = sim_results.get("data", {})
     flat = _flatten_inputs(sim_results.get("static", {}).get("rocket_inputs", {}))
     launch_alt = flat.get("launch_site_altitude_asl", 0.0)
@@ -1253,9 +1263,10 @@ def make_flow_regime_plot(sim_results: dict) -> Optional[Figure]:
 
 
 def make_combustion_properties_plot(sim_results: dict) -> Optional[Figure]:
-    """gamma, W_c, c_star on three stacked subplots, burn only."""
+    """gamma, frozen gamma, W_c, c_star on stacked subplots, burn only."""
     data = sim_results.get("data", {})
     keys = [("gamma",  "γ [—]"),
+            ("gamma_f", "γ_f, frozen [—]"),
             ("W_c",    "W_c [kg/mol]"),
             ("cstar",  "c* [m/s]")]
     available = [(k, lbl) for k, lbl in keys if k in data]
@@ -1387,8 +1398,10 @@ def make_rocket_total_mass_plot(sim_results: dict) -> Optional[Figure]:
 # Non-time-axis plots (B1, B2, B3)
 # =============================================================================
 
-def make_trajectory_map(sim_results: dict) -> Figure:
+def make_trajectory_map(sim_results: dict) -> Optional[Figure]:
     """Altitude AGL vs downrange (sy_R vs sx_R), colored by phase."""
+    if _static_fire(sim_results):
+        return None
     data = sim_results.get("data", {})
     flat = _flatten_inputs(sim_results.get("static", {}).get("rocket_inputs", {}))
     launch_alt = flat.get("launch_site_altitude_asl", 0.0)
@@ -1567,15 +1580,15 @@ def make_mass_conservation_plot(sim_results: dict) -> Optional[Figure]:
     """Check ∫m_dot_n dt against (initial − current) propellant inventory."""
     data = sim_results.get("data", {})
     flat = _flatten_inputs(sim_results.get("static", {}).get("rocket_inputs", {}))
-    if "m_dot_n" not in data or "n_v" not in data or "n_l" not in data or "r_f" not in data:
+    if "m_dot_n" not in data or "n_T" not in data or "r_f" not in data:
         return None
     t_full = _arr(data, "time"); phases_full = _phase_arr(data)
-    n_v = _arr(data, "n_v"); n_l = _arr(data, "n_l"); r_f = _arr(data, "r_f")
+    n_T = _arr(data, "n_T"); r_f = _arr(data, "r_f")
     ox_mass_initial = flat.get("tank_oxidizer_mass", 0.0)
     R_f = flat.get("chamber_fuel_external_radius", 0.0)
     rho_f = flat.get("chamber_fuel_density", 900.0)
     L_f = flat.get("chamber_fuel_length", 0.0)
-    n_ox0 = float(n_v[0] + n_l[0])
+    n_ox0 = float(n_T[0])
     W_o = ox_mass_initial / n_ox0 if n_ox0 > 0 else 0.044013
 
     burn_mask = np.array([p in BURN_PHASES for p in phases_full])
@@ -1583,7 +1596,7 @@ def make_mass_conservation_plot(sim_results: dict) -> Optional[Figure]:
         return None
 
     # propellant remaining over time (tank + grain), burn-only slice
-    ox_remaining = (n_v + n_l) * W_o
+    ox_remaining = n_T * W_o
     fuel_initial = math.pi * rho_f * L_f * (R_f**2 - float(r_f[0])**2)
     fuel_remaining = math.pi * rho_f * L_f * (R_f**2 - r_f**2)
     total_remaining = ox_remaining + fuel_remaining
@@ -1661,18 +1674,8 @@ def make_rocket_cross_section(sim_results: dict) -> Optional[Figure]:
 
     # tank dimensions
     R_tank   = flat.get("tank_internal_radius")
-    # Length: prefer the config value; fall back to reconstructing from
-    # the t=0 sim state when the ullage branch was used (no
-    # tank_internal_length_m in the config).
+    # always in the results: the initializer writes it whichever tank input was given
     L_tank   = flat.get("tank_internal_length")
-    if L_tank is None and R_tank:
-        data = sim_results.get("data", {}) or {}
-        try:
-            V_l0 = data["n_l"][0] * data["v_l"][0]
-            V_v0 = data["n_v"][0] * data["v_v"][0]
-            L_tank = (V_l0 + V_v0) / (math.pi * R_tank * R_tank)
-        except (KeyError, IndexError, TypeError, ZeroDivisionError):
-            L_tank = None
     # chamber / grain dimensions
     R_grain  = flat.get("chamber_fuel_external_radius")
     L_grain  = flat.get("chamber_fuel_length")

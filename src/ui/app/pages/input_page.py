@@ -85,10 +85,9 @@ class InputPage(ctk.CTkFrame):
         self.on_navigate = on_navigate
 
         self.fields: dict[str, LabeledField] = {}
-        # Fields inside an advanced (locked) section, by path.
-        self._advanced_paths: list[str] = []
-        self._advanced_locked = ctk.BooleanVar(value=True)
-        self._lock_buttons: list[ctk.CTkButton] = []
+        # Advanced (locked) sections, each with its own padlock: {"button", "paths", "locked"}. v1.6.14: one lock per
+        # section, now that the nozzle has one too; a single lock used to open every tab's at once.
+        self._advanced_sections: list[dict] = []
         # Where this form was loaded from, so Save can offer to overwrite.
         self._loaded_path: Optional[Path] = None
         # Original sibling order per parent, so a hidden field can be put back
@@ -186,11 +185,11 @@ class InputPage(ctk.CTkFrame):
     # Form building
     # ==================================================================
 
-    def add_field(self, parent, path: str, **kwargs) -> LabeledField:
+    def add_field(self, parent, path: str, field_class=LabeledField, **kwargs) -> LabeledField:
         """Build a field from its registry spec and remember it under `path`."""
         key = path.rsplit(".", 1)[-1]
-        field = LabeledField(parent, registry.get(key), system=self.system,
-                             label_width=LABEL_WIDTH, **kwargs)
+        field = field_class(parent, registry.get(key), system=self.system,
+                            label_width=LABEL_WIDTH, **kwargs)
         field.pack(fill="x", pady=theme.PAD_XS)
         self.fields[path] = field
         return field
@@ -250,13 +249,15 @@ class InputPage(ctk.CTkFrame):
         ctk.CTkLabel(row, text=title, anchor="w", height=ROW_H,
                      font=ctk.CTkFont(size=theme.SIZE_H2, weight="bold")).pack(side="left")
 
+        section = {"paths": [], "locked": True}
         lock = ctk.CTkButton(
             row, text="🔒", width=32, height=ROW_H, corner_radius=6,
             fg_color="transparent", hover_color=theme.CARD_HOVER,
-            command=self._toggle_advanced_lock,
+            command=lambda: self._toggle_advanced_lock(section),
         )
         lock.pack(side="left", padx=(theme.PAD_S, 0))
-        self._lock_buttons.append(lock)
+        section["button"] = lock
+        self._advanced_sections.append(section)
 
         # Explicit height and width: without them the font padding crops the
         # descender on this label at small sizes.
@@ -284,22 +285,22 @@ class InputPage(ctk.CTkFrame):
         return read
 
     def add_advanced_field(self, parent, path: str, **kwargs) -> LabeledField:
+        """A field under the last advanced header, locked with it."""
         field = self.add_field(parent, path, **kwargs)
-        self._advanced_paths.append(path)
+        self._advanced_sections[-1]["paths"].append(path)
         return field
 
-    def _toggle_advanced_lock(self) -> None:
-        self._advanced_locked.set(not self._advanced_locked.get())
+    def _toggle_advanced_lock(self, section: dict) -> None:
+        section["locked"] = not section["locked"]
         self._apply_advanced_lock()
 
     def _apply_advanced_lock(self) -> None:
-        locked = self._advanced_locked.get()
-        for button in self._lock_buttons:
-            button.configure(text="🔒" if locked else "🔓")
-        for path in self._advanced_paths:
-            field = self.fields.get(path)
-            if field is not None:
-                field.set_locked(locked)
+        for section in self._advanced_sections:
+            section["button"].configure(text="🔒" if section["locked"] else "🔓")
+            for path in section["paths"]:
+                field = self.fields.get(path)
+                if field is not None:
+                    field.set_locked(section["locked"])
 
     # ---- order-preserving show/hide ----------------------------------
 
@@ -639,7 +640,8 @@ class InputPage(ctk.CTkFrame):
         for field in self.fields.values():
             field.reset_to_default()
         self._loaded_path = None
-        self._advanced_locked.set(True)
+        for section in self._advanced_sections:
+            section["locked"] = True
         self._apply_advanced_lock()
         self._sync_from_settings(force_units=True)
         self._set_status("")

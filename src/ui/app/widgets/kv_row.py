@@ -238,7 +238,8 @@ def format_scalar(value: Any) -> str:
             decimals = 1
         return _group_digits(f"{value:.{decimals}f}".rstrip("0").rstrip("."))
     if isinstance(value, dict):
-        return f"({len(value)} keys)"
+        # v1.6.14: a drag curve reads as its name
+        return str(value["name"]) if "name" in value else f"({len(value)} keys)"
     if isinstance(value, (list, tuple)):
         return f"[{len(value)} items]"
     return str(value)

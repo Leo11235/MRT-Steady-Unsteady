@@ -1,5 +1,5 @@
 
-// This file contants various properties of N2O as a function of temperature, T
+// This file contants various properties of N2O as a function of temperature T
 // Serves as a lookup table for the unsteady program
 
 { 
@@ -192,7 +192,7 @@
         0.032552,
         0.033289,
         0.034037,
-        0.043798,
+        0.034798,
         0.035577,
         0.036377,
         0.037205,
@@ -393,9 +393,9 @@
         144.7,
         146.5,
         148.5,
-        1050.9,
+        150.9,
         154.0,
-        742.1,
+        157.9,
         162.8,
         169.5,
         178.3,

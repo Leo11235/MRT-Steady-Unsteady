@@ -1,240 +1,173 @@
 """
-N2O saturated-phase thermodynamic property lookup
+Saturated N2O properties, interpolated from a table on a uniform temperature grid.
 
-Data source
-The lookup table N2O_properties_table.jsonc is taken from
-Appendix A of Jean-Philippe (2023), which was derived from the
-NIST Chemistry WebBook.  It covers T ∈ [182 K, 309.52 K] on a
-non-uniform grid (27 points).
+Tables live in src/backend/unsteady/static_data/N2O_tables and are built by make_N2O_tables.py:
+    lemmon_span: Lemmon & Span (2006) reference equation of state (default)
+    perry: Perry's correlations with Joel's Appendix A table
+The simulation setting "N2O_properties" picks one; select_N2O_table() loads it.
 
-Properties returned by get_N2O_property(T)
-===================================================
-    p           |  [Pa]          |  saturated pressure
-    d_p/d_T     |  [Pa/K]        |  derivative of saturated pressure
-                |                |                                  
-    v_l         |  [m³/mol]      |  liquid molar volume
-    v_v         |  [m³/mol]      |  vapour molar volume
-                |                |                                  
-    u_l         |  [J/mol]       |  liquid internal energy
-    u_v         |  [J/mol]       |  vapour internal energy
-                |                |                                  
-    h_l         |  [J/mol]       |  liquid molar enthalpy
-    h_v         |  [J/mol]       |  vapour molar enthalpy
-                |                |                                  
-    c_v_v       |  [J/(mol·K)]   |  vapour heat capacity (constant volume)
-    c_p_v       |  [J/(mol·K)]   |  vapour heat capacity (constant pressure)
-                |                |                                  
-    Z           |  [-]           |  vapour compressibility factor  Z = p·v_v/(R_u·T)
-                |                |                                  
-    d_v_l/d_T   |  [m³/(mol·K)]  |  derivative of liquid molar volume
-    d_v_v/d_T   |  [m³/(mol·K)]  |  derivative of vapour molar volume
-                |                |                                  
-    d_u_l/d_T   |  [J/(mol·K)]   |  derivative of liquid internal energy
-    d_u_v/d_T   |  [J/(mol·K)]   |  derivative of vapour internal energy
-                |                |                                  
-    d_h_l/d_T   |  [J/(mol·K)]   |  derivative of liquid molar enthalpy
-    d_h_v/d_T   |  [J/(mol·K)]   |  derivative of vapour molar enthalpy
-                |                |                                  
-    d_c_v_v/d_T |  [J/(mol·K²)]  |  derivative of vapour heat capacity (constant volume)
-    d_c_p_v/d_T |  [J/(mol·K²)]  |  derivative of vapour heat capacity (constant pressure)
-                |                |                                  
-    d_Z/d_T     |  [1/K]         |  derivative of vapour compressibility factor
+Columns, all in SI molar units, saturated liquid (_l) and vapor (_v) at temperature T:
+    p               [Pa]           saturation pressure
+    v_l, v_v        [m^3/mol]      molar volumes
+    u_l, u_v        [J/mol]        molar internal energies
+    h_l, h_v        [J/mol]        molar enthalpies
+    s_l, s_v        [J/(mol K)]    molar entropies
+    c_p_v, c_v_v    [J/(mol K)]    vapor heat capacities
+    Z               [-]            vapor compressibility factor p v_v / (R T)
+
+The values between the grid points are computed using a cubic Hermite curve with finite-difference slopes. Every property & 1st derivative is continuous in T, keeping the integrator happy. 
+
+All temperatures in K. 
 """
 
-import re, json, math, bisect
+import json
 from pathlib import Path
+from scipy.optimize import brentq
 
-_STATIC = Path(__file__).resolve().parents[2] / "static_data"
-_N2O_FILE = _STATIC / "N2O_properties_table.jsonc"
+_TABLE_DIR = Path(__file__).resolve().parents[2] / "static_data" / "N2O_tables"
+DEFAULT_TABLE = "lemmon_span"
 
-# returns N2O properties dict
-def initialize_N2O_properties_dict(N2O_data_filepath = _N2O_FILE):
-    # get N2O properties file (located under project src/static_data)
-    with open(N2O_data_filepath, 'r') as f:
-        content = f.read()
-    # remove comments
-    cleaned = re.sub(r'//.*', '', content)
-    cleaned = re.sub(r'/\*.*?\*/', '', cleaned, flags=re.DOTALL)
-    # parse cleaned file into dicr
-    N2O_properties_dict = json.loads(cleaned)
-    
-    # some quantities are in [.../(kmol)], need to be converted to [.../mol] for SI units
-    N2O_properties_dict["v_v"] = [x / 1000 for x in N2O_properties_dict["v_v"]]
-    N2O_properties_dict["d_v_v/d_T"] = [x / 1000 for x in N2O_properties_dict["d_v_v/d_T"]]
-    N2O_properties_dict["d_u_l/d_T"] = [x / 1000 for x in N2O_properties_dict["d_u_l/d_T"]]
-    N2O_properties_dict["d_h_l/d_T"] = [x / 1000 for x in N2O_properties_dict["d_h_l/d_T"]]
-    N2O_properties_dict["d_u_v/d_T"] = [x / 1000 for x in N2O_properties_dict["d_u_v/d_T"]]
-    N2O_properties_dict["d_h_v/d_T"] = [x / 1000 for x in N2O_properties_dict["d_h_v/d_T"]]
-    N2O_properties_dict["d_c_v_v/d_T"] = [x / 1000 for x in N2O_properties_dict["d_c_v_v/d_T"]]
-    N2O_properties_dict["d_c_p_v/d_T"] = [x / 1000 for x in N2O_properties_dict["d_c_p_v/d_T"]]
-    
-    # some quantities are in [kJ/...], need to be converted to [J/...]
-    N2O_properties_dict["u_l"] = [x * 1000 for x in N2O_properties_dict["u_l"]]
-    N2O_properties_dict["h_l"] = [x * 1000 for x in N2O_properties_dict["h_l"]]
-    N2O_properties_dict["u_v"] = [x * 1000 for x in N2O_properties_dict["u_v"]]
-    N2O_properties_dict["h_v"] = [x * 1000 for x in N2O_properties_dict["h_v"]]
-    N2O_properties_dict["c_v_v"] = [x * 1000 for x in N2O_properties_dict["c_v_v"]]
-    N2O_properties_dict["c_p_v"] = [x * 1000 for x in N2O_properties_dict["c_p_v"]]
-    
-    return N2O_properties_dict
 
-# initializes the dict when this file is imported
-N2O_properties_dict = initialize_N2O_properties_dict()
-# define min/max N2O ranges. below/above this, the program clamps the temperature to these values & records doing so as a warning to the user
-T_MIN_N2O = N2O_properties_dict["T"][0]
-T_MAX_N2O = N2O_properties_dict["T"][-1]
+class _SaturationTable:
+    def __init__(self, name: str):
+        with open(_TABLE_DIR / f"{name}.json", "r", encoding="utf-8") as f:
+            raw = json.load(f)
+        self.name = name
+        self.source = raw["source"]
+        self.T_min, self.T_step, self.n = raw["T_min"], raw["T_step"], raw["n_points"]
+        self.T_max = self.T_min + (self.n - 1) * self.T_step
+        self.columns = tuple(raw["columns"])
+        self.values = raw["columns"]
+        # slopes per grid step: central differences inside, one-sided at the ends
+        self.slopes = {}
+        for col, y in self.values.items():
+            m = [0.5 * (y[i + 1] - y[i - 1]) for i in range(1, self.n - 1)]
+            self.slopes[col] = [y[1] - y[0]] + m + [y[-1] - y[-2]]
 
-# returns N2O table bounds
+    # grid interval and position in it for a temperature already inside the table
+    def locate(self, T: float):
+        s = (T - self.T_min) / self.T_step
+        i = min(int(s), self.n - 2)
+        return i, s - i
+
+    def value(self, col: str, i: int, t: float) -> float:
+        y, m = self.values[col], self.slopes[col]
+        t2 = t * t
+        t3 = t2 * t
+        return ((2.0 * t3 - 3.0 * t2 + 1.0) * y[i] + (t3 - 2.0 * t2 + t) * m[i] + (3.0 * t2 - 2.0 * t3) * y[i + 1] + (t3 - t2) * m[i + 1])
+
+
+_LOADED: dict[str, _SaturationTable] = {}
+_active: _SaturationTable | None = None
+
+def available_N2O_tables() -> list[str]:
+    return sorted(p.stem for p in _TABLE_DIR.glob("*.json"))
+
+# make 'name' (one of available_N2O_tables()) the table every lookup uses throughout the simulation
+def select_N2O_table(name: str = DEFAULT_TABLE) -> None:
+    global _active
+    if name not in _LOADED:
+        _LOADED[name] = _SaturationTable(name)
+    _active = _LOADED[name]
+
+def active_N2O_table() -> str:
+    return _active.name
+
 def get_N2O_table_bounds() -> tuple[float, float]:
-    return (T_MIN_N2O, T_MAX_N2O)
+    return (_active.T_min, _active.T_max)
 
-# records all the times the CC temp goes above/below the min/max
+# all columns of the active table at temp T
+def saturated(T: float) -> dict:
+    i, t = _active.locate(_clamp_temperature(T))
+    return {col: _active.value(col, i, t) for col in _active.columns}
+
+# get one specific column of the table at temp T
+def get_N2O_property(property_name: str, T: float) -> float:
+    i, t = _active.locate(_clamp_temperature(T))
+    return _active.value(property_name, i, t)
+
+
+def flash(v: float, u: float) -> tuple[float, float]:
+    """
+    Saturated state with mean molar volume v [m^3/mol] and mean molar internal energy u [J/mol]. 
+    returns (T, x); the temperature at which the vapor fraction implied by the volume equals the one implied by the energy
+        x = (v - v_l)/(v_v - v_l) = (u - u_l)/(u_v - u_l)
+    The difference between the two grows monotonically with T, so the root is unique when the state is inside the dome
+    A state outside the table is held at its edge and logged
+    """
+    tab = _active
+
+    def x_volume_minus_x_energy(T):
+        i, t = tab.locate(T)
+        v_l, v_v = tab.value("v_l", i, t), tab.value("v_v", i, t)
+        u_l, u_v = tab.value("u_l", i, t), tab.value("u_v", i, t)
+        return (v - v_l) / (v_v - v_l) - (u - u_l) / (u_v - u_l)
+
+    f_lo, f_hi = x_volume_minus_x_energy(tab.T_min), x_volume_minus_x_energy(tab.T_max)
+    if f_lo > 0.0 or f_hi < 0.0:
+        # no root in the table: estimate where it would be from the last grid step, so the log says how far out the state was, then hold it at the edge
+        T_edge, f_edge, T_in = (tab.T_min, f_lo, tab.T_min + tab.T_step) if f_lo > 0.0 else (tab.T_max, f_hi, tab.T_max - tab.T_step)
+        slope = (x_volume_minus_x_energy(T_in) - f_edge) / (T_in - T_edge)
+        T = _clamp_temperature(T_edge - f_edge / slope)
+    else:
+        T = brentq(x_volume_minus_x_energy, tab.T_min, tab.T_max, xtol=1e-10)
+    i, t = tab.locate(T)
+    v_l, v_v = tab.value("v_l", i, t), tab.value("v_v", i, t)
+    return T, (v - v_l) / (v_v - v_l)
+
+
+def saturation_temperature(p: float) -> float:
+    """
+    temp at which the saturation pressure is p for the two-phase injector models
+    p_sat rises monotonically with T, the root is unique; pressures outside the table are held at its edge
+    """
+    tab = _active
+    p_lo, p_hi = tab.values["p"][0], tab.values["p"][-1]
+    if p <= p_lo:
+        return tab.T_min
+    if p >= p_hi:
+        return tab.T_max
+
+    def p_minus_target(T):
+        i, t = tab.locate(T)
+        return tab.value("p", i, t) - p
+
+    return brentq(p_minus_target, tab.T_min, tab.T_max, xtol=1e-10)
+
+
+#####################
+# table excursions: temperatures the run asked for outside the table, reported as warnings at the end of the run
+####################
 _EXCURSIONS: dict[str, dict] = {}
-# clear excursion log across simulations, necessary when running back to back sims
+
+# clear the log between simulations run back to back
 def reset_N2O_excursion_log() -> None:
     _EXCURSIONS.clear()
 
-# records and sorts what the current run asked for outside the table, biggest overshoot first
+# what the current run asked for outside the table, ordered by overshoot magnitude
 def N2O_excursions() -> dict:
     return {k: dict(v) for k, v in sorted(_EXCURSIONS.items(), key=lambda kv: -kv[1]["overshoot"])}
 
-
-# returns property_name interpolated at tank_temp for any property_name in N2O_properties_dict
-def get_N2O_property(property_name, tank_temp, N2O_properties_dict=N2O_properties_dict):
-    tank_temp = _clamp_temperature(tank_temp)
-    
-    # some variables have functions rather than relying on the lookup table
-    if property_name == 'p':
-        return _p_sat(tank_temp) # saturated pressure of N2O, Pa
-    elif property_name == 'd_p/d_T':
-        return _dp_sat_dT(tank_temp) # saturated pressure of N2O with respect to tank temp, dPa/dT
-    elif property_name == 'v_l':
-        return _v_l_sat(tank_temp)/1000 # saturated liquid molar volume of nitrous, m^3/mol
-    elif property_name == 'd_v_l/d_T':
-        return _dv_l_sat_dT(tank_temp)/1000 # saturated liquid molar volume of nitrous with respect to tank temp, d(m^3/mol)/dT
-    elif property_name == "Z": 
-        return _Z_sat(tank_temp) # saturated vapor compressibility factor
-    elif property_name == "d_Z/d_T":
-        return _dZ_sat_dT(tank_temp) # saturated vapor compressibility factor w.r.t. temperature
-    
-    T_list = N2O_properties_dict['T']
-    
-    # for given tank_temp, find the two 'neighboring' points
-    # eg if tank_temp = 196, low_index = 195 and high_index = 200
-        # _position --> position of item within the list
-        # _value --> value of item within that position
-    bisect_val = bisect.bisect_left(T_list, tank_temp)
-    low_index_position = bisect_val-1
-    low_index_value = T_list[low_index_position]
-    high_index_position = bisect_val
-    high_index_value = T_list[high_index_position]
-    
-    # find how far tank_temp is from either end of the indices
-    low_index_diff = abs(low_index_value - tank_temp)
-    high_index_diff = abs(high_index_value - tank_temp)
-    
-    # if either index = 0, simply evaluate property_name at that index
-    if high_index_diff == 0:
-        return N2O_properties_dict[property_name][high_index_position]
-    elif low_index_diff == 0:
-        return N2O_properties_dict[property_name][low_index_position]
-    else:
-        # interpolate best match for input tank_temp
-        # match will be somewhere between low_index and high_index
-        return (high_index_diff * N2O_properties_dict[property_name][low_index_position] + 
-                low_index_diff * N2O_properties_dict[property_name][high_index_position]) / (high_index_diff + low_index_diff)
-
-# HELPERS
-# valid saturation-table range from Appendix A
-# clamp CC temp to the table edge and log it
 def _clamp_temperature(T: float) -> float:
-    if T < T_MIN_N2O:
-        _record(T, T_MIN_N2O, "below table minimum")
-        return T_MIN_N2O
-    if T > T_MAX_N2O:
-        _record(T, T_MAX_N2O, "above table maximum")
-        return T_MAX_N2O
+    if T < _active.T_min:
+        _record(T, _active.T_min, "below table minimum")
+        return _active.T_min
+    if T > _active.T_max:
+        _record(T, _active.T_max, "above table maximum")
+        return _active.T_max
     return T
 
-# record a single instance of CC temperature clamping
 def _record(requested: float, clamped: float, limit: str) -> None:
     entry = _EXCURSIONS.get(limit)
     overshoot = abs(requested - clamped)
-
     if entry is None:
-        _EXCURSIONS[limit] = {
-            "limit": limit, 
-            "table_edge": clamped,
-            "worst_requested": requested, 
-            "overshoot": overshoot, 
-            "count": 1,
-        }
+        _EXCURSIONS[limit] = {"limit": limit, "table_edge": clamped, "worst_requested": requested, "overshoot": overshoot, "count": 1}
         return
-
     entry["count"] += 1
     if overshoot > entry["overshoot"]:
         entry["worst_requested"] = requested
         entry["overshoot"] = overshoot
 
 
-def _p_sat(T):
-    # from literature
-    c_1 = 96.512
-    c_2 = -4045
-    c_3 = -12.277
-    c_4 = 0.00002886
-    c_5 = 2
-    
-    exponent = c_1 + c_2 / T + c_3 * math.log(T) + c_4 * T ** c_5
-    return math.exp(exponent)
-
-def _dp_sat_dT(T):
-    c_2 = -4045
-    c_3 = -12.277
-    c_4 = 0.00002886
-    c_5 = 2
-    
-    return _p_sat(T) * (-c_2/T**2 + c_3/T + c_4*c_5*T**(c_5-1))
-
-def _v_l_sat(T):
-    c_1 = 2.781
-    c_2 = 0.27244
-    c_3 = 309.57
-    c_4 = 0.2882
-    
-    term_1 = 1 + (1 - T/c_3) ** c_4
-    term_2 = c_2 ** term_1
-    return term_2 / c_1
-
-def _dv_l_sat_dT(T):
-    c_2 = 0.27244
-    c_3 = 309.57
-    c_4 = 0.2882
-    
-    term_1 = (c_4 / c_3) * math.log(c_2) * _v_l_sat(T)
-    term_2 = (1 - T/c_3) ** (c_4 - 1)
-    return term_1 * term_2
-
-R_U = 8.314462618  # J/(mol·K)
-def _Z_sat(T):
-    """
-    Saturated vapor compressibility factor Z = p * nu_v / (R_u * T) [-]
-    """
-    p = _p_sat(T)
-    nu_v = get_N2O_property("v_v", T)  # expects m^3/mol
-    return p * nu_v / (R_U * T)
-
-def _dZ_sat_dT(T):
-    """
-    dZ/dT = Z * [ (1/p) dp/dT + (1/nu_v) dnu_v/dT - 1/T ]
-    """
-    p = _p_sat(T)
-    dp_dT = _dp_sat_dT(T)
-    nu_v = get_N2O_property("v_v", T) # m^3/mol
-    dnu_v_dT = get_N2O_property("d_v_v/d_T", T) # m^3/(mol·K)
-    Z = p * nu_v / (R_U * T)
-
-    return Z * ((dp_dT / p) + (dnu_v_dT / nu_v) - (1.0 / T))
-
-# test
-#print(get_N2O_property("p", 300))
+# the default table is ready as soon as the module is imported
+select_N2O_table(DEFAULT_TABLE)

@@ -254,6 +254,18 @@ class AppShell(ctk.CTk):
         self.pages[name] = page
         return page
 
+    def _alive(self) -> bool:
+        """False once the window has been closed.
+
+        v1.6.1: update() in _pump() dispatches a queued click on the window's close button, which destroys the
+        app in the middle of _go(). The next Tk call then raised "application has been destroyed" (seen when the
+        window was closed while a finished run was switching to the results page).
+        """
+        try:
+            return bool(self.winfo_exists())
+        except tk.TclError:
+            return False
+
     def _pump(self) -> None:
         """Service the OS message queue so Windows won't call the window hung.
 
@@ -314,6 +326,8 @@ class AppShell(ctk.CTk):
         # Seam 1: end the current stretch before a first-use page build, which
         # constructs several hundred widgets on this thread.
         self._pump()
+        if not self._alive():
+            return
 
         page = self._ensure_page(name)
         page.tkraise()
@@ -329,6 +343,8 @@ class AppShell(ctk.CTk):
         # Seam 2: the build is done and on_show has not started. These are the
         # two expensive halves of a transition, so they get counted separately.
         self._pump()
+        if not self._alive():
+            return
 
         if hasattr(page, "on_show"):
             try:

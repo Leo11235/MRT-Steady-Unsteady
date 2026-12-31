@@ -8,14 +8,7 @@ user_data/simulation_configs
 user_data/simulation_results
 user_data/crash_log.txt
 
-# everything the build produces lives in build_tools/
+# dev tools
 build_tools/
-
-# scratch output from the backend test suite
-tests/test_outputs/
-# generated test reports
-tests/reports/
-
-# my own notes & debugging
+tests/
 notes.txt
-main.py

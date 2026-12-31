@@ -4,10 +4,27 @@ All valve functions return a single dimensionless open fraction:
     - 1.0 = fully open
     - or somewhere in between
 The N2O flow through the injector is multiplied by this fraction
+
+Only the instant and smoothstep models are usable from the UI. The other models were mainly made as tests for the CV physics modularity (ie, switching between the physics of one CV while leaving the others alone)
 """
 
 import numpy as np
 
+
+###################### smoothstep valve opening model (v1.6.4)
+def valve_smoothstep(t: float, state_vector: dict, rocket_inputs: dict, live: dict, constants: dict):
+    """
+    Smoothstep valve opening = 3 xi^2 - 2 xi^3,  xi = clamp(t / valve_time_constant, 0, 1)
+    Assumptions:
+        - valve is fully closed at t = 0 and fully open at t = valve_time_constant
+        - zero slope at both ends, so the flow has no kink for the integrator to step across
+        - if valve_time_constant <= 0, the valve is treated as instantly fully open
+    """
+    tau = rocket_inputs["valve_time_constant"]
+    xi = 1.0 if tau <= 0.0 else min(max(t / tau, 0.0), 1.0)
+    return {
+        "valve_open_fraction": xi * xi * (3.0 - 2.0 * xi), # [0.0-1.0], fraction of N2O flow allowed through the valve
+    }
 
 ###################### instant valve opening model
 def valve_instant(t: float, state_vector: dict, rocket_inputs: dict, live: dict, constants: dict):
