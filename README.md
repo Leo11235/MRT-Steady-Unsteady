@@ -28,6 +28,6 @@
 
 <div align="center">
 
-Built by the **McGill Rocket Team**
+Built by the [**McGill Rocket Team**](https://mcgillrocketteam.com/)
 
 </div>
